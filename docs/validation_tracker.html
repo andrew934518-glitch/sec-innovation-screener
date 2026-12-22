@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>주간 봉인 정합성 검증 대시보드 (Forward Validation)</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #191919; color: #e6e6e6;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
+    padding: 6px;
+  }
+  .card { background: #202020; border: 1px solid #2e2e2e; border-radius: 10px; padding: 10px 14px; }
+  .header-row {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 10px; flex-wrap: wrap; margin-bottom: 8px;
+  }
+  h2 { font-size: 13.5px; color: #f3f3f3; margin-bottom: 2px; }
+  .meta { font-size: 10px; color: #8b949e; }
+  .tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+  .tab-btn {
+    background: #191919; color: #8b949e; border: 1px solid #303030;
+    border-radius: 6px; padding: 5px 9px; font-size: 10.2px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .tab-btn:hover { color: #e6e6e6; border-color: #484f58; }
+  .tab-btn.active { background: #16261d; color: #3fb950; border-color: #2ea043; }
+  .kpis {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 10px;
+  }
+  .kpi {
+    background: #191919; border: 1px solid #2c2c2c; border-radius: 7px; padding: 7px 10px;
+  }
+  .kpi-lbl { font-size: 9.5px; color: #8b949e; margin-bottom: 3px; }
+  .kpi-val { font-size: 14px; font-weight: 700; color: #f3f3f3; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 9.2px; color: #8b949e; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .section-sub { font-size: 10.3px; font-weight: 700; color: #ffa657; margin: 8px 0 5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 6px; }
+  th, td { padding: 4.5px 5.5px; border-bottom: 1px solid #282828; text-align: left; font-variant-numeric: tabular-nums; line-height: 1.3; }
+  th { color: #8b949e; font-weight: 600; background: #1a1a1a; white-space: nowrap; }
+  tr:hover { background: #262626; }
+  .clip { max-width: 165px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pos { color: #3fb950; font-weight: 700; }
+  .neg { color: #f85149; font-weight: 700; }
+  .org { color: #ffa657; font-weight: 700; }
+  .sub { color: #8b949e; font-size: 9.2px; }
+  .bd { display: inline-block; font-size: 8.8px; padding: 1px 5px; border-radius: 3px; font-weight: 700; margin-right: 2px; }
+  .b-grn { background: #16261d; color: #3fb950; border: 1px solid #244a34; }
+  .b-blue { background: #132030; color: #58a6ff; border: 1px solid #1f4266; }
+  .b-org { background: #2b2113; color: #ffa657; border: 1px solid #8a5a18; }
+  .b-amb { background: #2b2113; color: #e3b341; border: 1px solid #6b4e16; }
+  .b-sub { background: #262626; color: #c9d1d9; border: 1px solid #3a3a3a; }
+  .note { margin-top: 6px; font-size: 9.4px; color: #8b949e; line-height: 1.45; }
+  @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="header-row">
+    <div>
+      <h2>주간 봉인 정합성 검증 대시보드 (Zero-Bias Forward Validation)</h2>
+      <div class="meta">매주 토요일 Top 25 시그널 영구 봉인 · 익거래일(t+1) 수정종가 진입 기준 vs SPY/QQQ 알파 채점 | Updated: 2026-12-22 17:31 KST</div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('tab-perf', this)">트랙별 성적표 &amp; 주간 로그</button>
+      <button class="tab-btn" onclick="switchTab('tab-streak', this)">연속 포착 &amp; 동시 포착</button>
+      <button class="tab-btn" onclick="switchTab('tab-badge', this)">병목 배지별 성과</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="kpi-lbl">누적 봉인 주차</div>
+      <div class="kpi-val">1주</div>
+      <div class="kpi-sub">과거 봉인 기록 수정 불가(PIT)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">1-1. 혁신 Top 10 (누적 평균)</div>
+      <div class="kpi-val sub">진입 대기</div>
+      <div class="kpi-sub">익거래일(t+1) 종가 기준 시작</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">1-2. 병목 Top 10 (누적 평균)</div>
+      <div class="kpi-val sub">진입 대기</div>
+      <div class="kpi-sub">익거래일(t+1) 종가 기준 시작</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">양대 트랙 동시 포착</div>
+      <div class="kpi-val org">1종목</div>
+      <div class="kpi-sub" title="IMAX">IMAX</div>
+    </div>
+  </div>
+
+  <div id="tab-perf" class="tab-panel active">
+    <div class="section-sub">1. 트랙별 기간 확정 성적표 — 평균 수익률 (괄호: SPY 대비 알파 %p · 승률은 SPY 상회 비율)</div>
+    <table>
+      <thead>
+        <tr>
+          <th>전략 트랙</th><th>현재 누적 (전체 코호트)</th><th>1M 확정 (21거래일)</th><th>3M 확정 (63거래일)</th><th>6M 확정 (126거래일)</th>
+        </tr>
+      </thead>
+      <tbody><tr><td><b>1-1. 혁신 모멘텀 (Top 10)</b></td><td class='sub'>대기</td><td class='sub'>대기</td><td class='sub'>대기</td><td class='sub'>대기</td></tr><tr><td><b>1-2. 저평가 병목 (Top 10)</b></td><td class='sub'>대기</td><td class='sub'>대기</td><td class='sub'>대기</td><td class='sub'>대기</td></tr></tbody>
+    </table>
+
+    <div class="section-sub">2. 주간 봉인 코호트 로그 (최근 12주 · 매주 Top 10 동일비중 진입 후 현재까지 성과)</div>
+    <table>
+      <thead>
+        <tr>
+          <th>봉인일</th><th>진입일(t+1)</th><th>경과</th>
+          <th>혁신 Top10 (vs SPY)</th><th>병목 Top10 (vs SPY)</th>
+          <th>SPY</th><th>QQQ</th><th>혁신 상위 4</th><th>병목 상위 4</th>
+        </tr>
+      </thead>
+      <tbody><tr><td><b>2026-12-22</b></td><td class='sub'>익거래일 대기</td><td class='sub'>0D</td><td class='sub'>진입 대기</td><td class='sub'>진입 대기</td><td class='sub'>-</td><td class='sub'>-</td><td class='clip sub' title='ETON, UDR, XERS, GKOS'>ETON, UDR, XERS, GKOS</td><td class='clip sub' title='MU, PBF, MPC, VLO'>MU, PBF, MPC, VLO</td></tr></tbody>
+    </table>
+  </div>
+
+  <div id="tab-streak" class="tab-panel">
+    <div class="section-sub">최신 봉인 기준 연속 포착 &amp; 양대 트랙 동시 포착 랭킹 (일시적 노이즈 제거 · 지속 주도주 압축)</div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>티커</th><th>기업명</th><th>트랙</th><th>최신 순위</th>
+          <th>연속 포착</th><th>최초 포착일</th><th>포착 후 수익 (vs SPY)</th><th>병목 배지</th>
+        </tr>
+      </thead>
+      <tbody><tr><td class='sub'>1</td><td><b>IMAX</b></td><td class='clip' title='IMAX CORP'>IMAX CORP</td><td><span class='bd b-org'>양대트랙</span></td><td class='sub'>혁신#23 / 병목#20</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='bd b-sub'>재고소진</span> <span class='bd b-sub'>가동률↑</span> <span class='bd b-sub'>마진↑</span></td></tr><tr><td class='sub'>2</td><td><b>ETON</b></td><td class='clip' title='Eton Pharmaceuticals, Inc.'>Eton Pharmaceuticals, Inc.</td><td><span class='bd b-grn'>혁신</span></td><td class='sub'>혁신 #1</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='sub'>-</span></td></tr><tr><td class='sub'>3</td><td><b>MU</b></td><td class='clip' title='MICRON TECHNOLOGY INC'>MICRON TECHNOLOGY INC</td><td><span class='bd b-blue'>병목</span></td><td class='sub'>병목 #1</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='bd b-sub'>재고소진</span> <span class='bd b-sub'>마진↑</span></td></tr><tr><td class='sub'>4</td><td><b>PBF</b></td><td class='clip' title='PBF Energy Inc.'>PBF Energy Inc.</td><td><span class='bd b-blue'>병목</span></td><td class='sub'>병목 #2</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='bd b-sub'>재고소진</span> <span class='bd b-sub'>가동률↑</span> <span class='bd b-sub'>마진↑</span></td></tr><tr><td class='sub'>5</td><td><b>UDR</b></td><td class='clip' title='UDR, Inc.'>UDR, Inc.</td><td><span class='bd b-grn'>혁신</span></td><td class='sub'>혁신 #2</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='sub'>-</span></td></tr><tr><td class='sub'>6</td><td><b>MPC</b></td><td class='clip' title='Marathon Petroleum Corp'>Marathon Petroleum Corp</td><td><span class='bd b-blue'>병목</span></td><td class='sub'>병목 #3</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='bd b-sub'>재고소진</span> <span class='bd b-sub'>마진↑</span></td></tr><tr><td class='sub'>7</td><td><b>XERS</b></td><td class='clip' title='Xeris Biopharma Holdings, Inc.'>Xeris Biopharma Holdings, Inc.</td><td><span class='bd b-grn'>혁신</span></td><td class='sub'>혁신 #3</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='sub'>-</span></td></tr><tr><td class='sub'>8</td><td><b>GKOS</b></td><td class='clip' title='GLAUKOS Corp'>GLAUKOS Corp</td><td><span class='bd b-grn'>혁신</span></td><td class='sub'>혁신 #4</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='sub'>-</span></td></tr><tr><td class='sub'>9</td><td><b>VLO</b></td><td class='clip' title='VALERO ENERGY CORP/TX'>VALERO ENERGY CORP/TX</td><td><span class='bd b-blue'>병목</span></td><td class='sub'>병목 #4</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='bd b-sub'>재고소진</span> <span class='bd b-sub'>마진↑</span></td></tr><tr><td class='sub'>10</td><td><b>CHRD</b></td><td class='clip' title='Chord Energy Corp'>Chord Energy Corp</td><td><span class='bd b-blue'>병목</span></td><td class='sub'>병목 #5</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='bd b-sub'>재고소진</span> <span class='bd b-sub'>가동률↑</span> <span class='bd b-sub'>마진↑</span></td></tr><tr><td class='sub'>11</td><td><b>ZETA</b></td><td class='clip' title='Zeta Global Holdings Corp.'>Zeta Global Holdings Corp.</td><td><span class='bd b-grn'>혁신</span></td><td class='sub'>혁신 #5</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='sub'>-</span></td></tr><tr><td class='sub'>12</td><td><b>LOPE</b></td><td class='clip' title='Grand Canyon Education, Inc.'>Grand Canyon Education, Inc.</td><td><span class='bd b-blue'>병목</span></td><td class='sub'>병목 #6</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='bd b-sub'>선결제</span> <span class='bd b-sub'>가동률↑</span></td></tr><tr><td class='sub'>13</td><td><b>LSCC</b></td><td class='clip' title='LATTICE SEMICONDUCTOR CORP'>LATTICE SEMICONDUCTOR CORP</td><td><span class='bd b-grn'>혁신</span></td><td class='sub'>혁신 #6</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='sub'>-</span></td></tr><tr><td class='sub'>14</td><td><b>DINO</b></td><td class='clip' title='HF Sinclair Corp'>HF Sinclair Corp</td><td><span class='bd b-blue'>병목</span></td><td class='sub'>병목 #7</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='bd b-sub'>재고소진</span></td></tr><tr><td class='sub'>15</td><td><b>PLTR</b></td><td class='clip' title='Palantir Technologies Inc.'>Palantir Technologies Inc.</td><td><span class='bd b-grn'>혁신</span></td><td class='sub'>혁신 #7</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='sub'>-</span></td></tr><tr><td class='sub'>16</td><td><b>PTON</b></td><td class='clip' title='PELOTON INTERACTIVE, INC.'>PELOTON INTERACTIVE, INC.</td><td><span class='bd b-blue'>병목</span></td><td class='sub'>병목 #8</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='bd b-sub'>재고소진</span> <span class='bd b-sub'>가동률↑</span> <span class='bd b-sub'>마진↑</span></td></tr><tr><td class='sub'>17</td><td><b>U</b></td><td class='clip' title='Unity Software Inc.'>Unity Software Inc.</td><td><span class='bd b-grn'>혁신</span></td><td class='sub'>혁신 #8</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='sub'>-</span></td></tr><tr><td class='sub'>18</td><td><b>EOG</b></td><td class='clip' title='EOG RESOURCES INC'>EOG RESOURCES INC</td><td><span class='bd b-blue'>병목</span></td><td class='sub'>병목 #9</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='bd b-sub'>재고소진</span> <span class='bd b-sub'>가동률↑</span></td></tr><tr><td class='sub'>19</td><td><b>P</b></td><td class='clip' title='Everpure, Inc.'>Everpure, Inc.</td><td><span class='bd b-grn'>혁신</span></td><td class='sub'>혁신 #9</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='sub'>-</span></td></tr><tr><td class='sub'>20</td><td><b>CHYM</b></td><td class='clip' title='Chime Financial, Inc.'>Chime Financial, Inc.</td><td><span class='bd b-grn'>혁신</span></td><td class='sub'>혁신 #10</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='sub'>-</span></td></tr><tr><td class='sub'>21</td><td><b>DK</b></td><td class='clip' title='Delek US Holdings, Inc.'>Delek US Holdings, Inc.</td><td><span class='bd b-blue'>병목</span></td><td class='sub'>병목 #10</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='bd b-sub'>재고소진</span> <span class='bd b-sub'>가동률↑</span></td></tr><tr><td class='sub'>22</td><td><b>PCOR</b></td><td class='clip' title='PROCORE TECHNOLOGIES, INC.'>PROCORE TECHNOLOGIES, INC.</td><td><span class='bd b-grn'>혁신</span></td><td class='sub'>혁신 #11</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='sub'>-</span></td></tr><tr><td class='sub'>23</td><td><b>PSX</b></td><td class='clip' title='Phillips 66'>Phillips 66</td><td><span class='bd b-blue'>병목</span></td><td class='sub'>병목 #11</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='bd b-sub'>재고소진</span> <span class='bd b-sub'>마진↑</span></td></tr><tr><td class='sub'>24</td><td><b>HNI</b></td><td class='clip' title='HNI CORP'>HNI CORP</td><td><span class='bd b-grn'>혁신</span></td><td class='sub'>혁신 #12</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='sub'>-</span></td></tr><tr><td class='sub'>25</td><td><b>OMC</b></td><td class='clip' title='OMNICOM GROUP INC.'>OMNICOM GROUP INC.</td><td><span class='bd b-blue'>병목</span></td><td class='sub'>병목 #12</td><td class='org'><b>1주</b> <span class='sub'>(누적 1주)</span></td><td class='sub'>2026-12-22</td><td class='sub'>대기 <span class='sub'></span></td><td><span class='bd b-sub'>선결제</span> <span class='bd b-sub'>마진↑</span></td></tr></tbody>
+    </table>
+  </div>
+
+  <div id="tab-badge" class="tab-panel">
+    <div class="section-sub">1-2 병목 대시보드 정량 배지별 사후 성과 (봉인 후 5거래일 이상 경과 표본 누적 · 괄호는 SPY 대비 알파)</div>
+    <table>
+      <thead>
+        <tr>
+          <th>병목 신호 배지</th><th>최신 해당 수</th><th>현재 누적 평균 (vs SPY)</th><th>1M 확정 평균 (vs SPY)</th><th>3M 확정 평균 (vs SPY)</th>
+        </tr>
+      </thead>
+      <tbody><tr><td><span class='bd b-blue'>선결제</span></td><td>6종목</td><td class='sub'>5거래일 대기</td><td class='sub'>5거래일 대기</td><td class='sub'>5거래일 대기</td></tr><tr><td><span class='bd b-blue'>재고소진</span></td><td>19종목</td><td class='sub'>5거래일 대기</td><td class='sub'>5거래일 대기</td><td class='sub'>5거래일 대기</td></tr><tr><td><span class='bd b-blue'>가동률↑</span></td><td>13종목</td><td class='sub'>5거래일 대기</td><td class='sub'>5거래일 대기</td><td class='sub'>5거래일 대기</td></tr><tr><td><span class='bd b-blue'>마진↑</span></td><td>16종목</td><td class='sub'>5거래일 대기</td><td class='sub'>5거래일 대기</td><td class='sub'>5거래일 대기</td></tr><tr><td><span class='bd b-amb'>증설주의</span></td><td>0종목</td><td class='sub'>5거래일 대기</td><td class='sub'>5거래일 대기</td><td class='sub'>5거래일 대기</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    * <b>검증 원칙:</b> 1주일 단기 등락이 아닌 <b>1M · 3M · 6M 확정 구간의 SPY 대비 알파와 승률</b>로 모델 정합성을 판정합니다. 검증 기간(최소 3~6개월) 동안 스크리너 게이트를 임의로 자주 바꾸지 않아야 과최적화 없는 진짜 실력을 확인할 수 있습니다.
+  </div>
+</div>
+<script>
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>

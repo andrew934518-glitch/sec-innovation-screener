@@ -1,0 +1,541 @@
+{
+  "snapshots": {
+    "2026-12-22": {
+      "sealed_at_kst": "2026-12-22 17:31 KST",
+      "signal_us_date": "2026-12-21",
+      "innovation": [
+        {
+          "rank": 1,
+          "ticker": "ETON",
+          "title": "Eton Pharmaceuticals, Inc.",
+          "score": 0.71,
+          "signal_price": 70.53,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 2,
+          "ticker": "UDR",
+          "title": "UDR, Inc.",
+          "score": 0.69,
+          "signal_price": 37.19,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 3,
+          "ticker": "XERS",
+          "title": "Xeris Biopharma Holdings, Inc.",
+          "score": 0.51,
+          "signal_price": 20.74,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 4,
+          "ticker": "GKOS",
+          "title": "GLAUKOS Corp",
+          "score": 0.36,
+          "signal_price": 275.0,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 5,
+          "ticker": "ZETA",
+          "title": "Zeta Global Holdings Corp.",
+          "score": 0.35,
+          "signal_price": 38.8,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 6,
+          "ticker": "LSCC",
+          "title": "LATTICE SEMICONDUCTOR CORP",
+          "score": 0.34,
+          "signal_price": 190.08,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 7,
+          "ticker": "PLTR",
+          "title": "Palantir Technologies Inc.",
+          "score": 0.33,
+          "signal_price": 207.04,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 8,
+          "ticker": "U",
+          "title": "Unity Software Inc.",
+          "score": 0.33,
+          "signal_price": 54.13,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 9,
+          "ticker": "P",
+          "title": "Everpure, Inc.",
+          "score": 0.29,
+          "signal_price": 137.17,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 10,
+          "ticker": "CHYM",
+          "title": "Chime Financial, Inc.",
+          "score": 0.25,
+          "signal_price": 33.24,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 11,
+          "ticker": "PCOR",
+          "title": "PROCORE TECHNOLOGIES, INC.",
+          "score": 0.23,
+          "signal_price": 74.56,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 12,
+          "ticker": "HNI",
+          "title": "HNI CORP",
+          "score": 0.23,
+          "signal_price": 49.98,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 13,
+          "ticker": "KNSA",
+          "title": "Kiniksa Pharmaceuticals International, plc",
+          "score": 0.23,
+          "signal_price": 103.68,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 14,
+          "ticker": "REGN",
+          "title": "REGENERON PHARMACEUTICALS, INC.",
+          "score": 0.22,
+          "signal_price": 1029.86,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 15,
+          "ticker": "INSW",
+          "title": "International Seaways, Inc.",
+          "score": 0.2,
+          "signal_price": 103.97,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 16,
+          "ticker": "LBTYA",
+          "title": "Liberty Global Ltd.",
+          "score": 0.18,
+          "signal_price": 12.3,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 17,
+          "ticker": "IBTA",
+          "title": "Ibotta, Inc.",
+          "score": 0.18,
+          "signal_price": 55.34,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 18,
+          "ticker": "ANET",
+          "title": "Arista Networks, Inc.",
+          "score": 0.17,
+          "signal_price": 230.67,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 19,
+          "ticker": "ONC",
+          "title": "BeOne Medicines Ltd.",
+          "score": 0.16,
+          "signal_price": 447.76,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 20,
+          "ticker": "INTA",
+          "title": "Intapp, Inc.",
+          "score": 0.16,
+          "signal_price": 40.95,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 21,
+          "ticker": "ELF",
+          "title": "e.l.f. Beauty, Inc.",
+          "score": 0.16,
+          "signal_price": 101.29,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 22,
+          "ticker": "FROG",
+          "title": "JFrog Ltd",
+          "score": 0.14,
+          "signal_price": 120.8,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 23,
+          "ticker": "IMAX",
+          "title": "IMAX CORP",
+          "score": 0.14,
+          "signal_price": 49.94,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 24,
+          "ticker": "NAVN",
+          "title": "Navan, Inc.",
+          "score": 0.1,
+          "signal_price": 31.79,
+          "sector_kr": "-",
+          "badges": []
+        },
+        {
+          "rank": 25,
+          "ticker": "CRWD",
+          "title": "CrowdStrike Holdings, Inc.",
+          "score": 0.09,
+          "signal_price": 256.12,
+          "sector_kr": "-",
+          "badges": []
+        }
+      ],
+      "bottleneck": [
+        {
+          "rank": 1,
+          "ticker": "MU",
+          "title": "MICRON TECHNOLOGY INC",
+          "score": 1.99,
+          "signal_price": 800.0,
+          "sector_kr": "테크",
+          "badges": [
+            "재고소진",
+            "마진↑"
+          ]
+        },
+        {
+          "rank": 2,
+          "ticker": "PBF",
+          "title": "PBF Energy Inc.",
+          "score": 1.89,
+          "signal_price": 60.35,
+          "sector_kr": "에너지",
+          "badges": [
+            "재고소진",
+            "가동률↑",
+            "마진↑"
+          ]
+        },
+        {
+          "rank": 3,
+          "ticker": "MPC",
+          "title": "Marathon Petroleum Corp",
+          "score": 1.73,
+          "signal_price": 362.5,
+          "sector_kr": "에너지",
+          "badges": [
+            "재고소진",
+            "마진↑"
+          ]
+        },
+        {
+          "rank": 4,
+          "ticker": "VLO",
+          "title": "VALERO ENERGY CORP/TX",
+          "score": 1.55,
+          "signal_price": 360.98,
+          "sector_kr": "에너지",
+          "badges": [
+            "재고소진",
+            "마진↑"
+          ]
+        },
+        {
+          "rank": 5,
+          "ticker": "CHRD",
+          "title": "Chord Energy Corp",
+          "score": 1.48,
+          "signal_price": 121.99,
+          "sector_kr": "에너지",
+          "badges": [
+            "재고소진",
+            "가동률↑",
+            "마진↑"
+          ]
+        },
+        {
+          "rank": 6,
+          "ticker": "LOPE",
+          "title": "Grand Canyon Education, Inc.",
+          "score": 1.41,
+          "signal_price": 112.78,
+          "sector_kr": "필수소비",
+          "badges": [
+            "선결제",
+            "가동률↑"
+          ]
+        },
+        {
+          "rank": 7,
+          "ticker": "DINO",
+          "title": "HF Sinclair Corp",
+          "score": 1.4,
+          "signal_price": 87.28,
+          "sector_kr": "에너지",
+          "badges": [
+            "재고소진"
+          ]
+        },
+        {
+          "rank": 8,
+          "ticker": "PTON",
+          "title": "PELOTON INTERACTIVE, INC.",
+          "score": 1.34,
+          "signal_price": 5.93,
+          "sector_kr": "경기소비",
+          "badges": [
+            "재고소진",
+            "가동률↑",
+            "마진↑"
+          ]
+        },
+        {
+          "rank": 9,
+          "ticker": "EOG",
+          "title": "EOG RESOURCES INC",
+          "score": 1.33,
+          "signal_price": 143.57,
+          "sector_kr": "에너지",
+          "badges": [
+            "재고소진",
+            "가동률↑"
+          ]
+        },
+        {
+          "rank": 10,
+          "ticker": "DK",
+          "title": "Delek US Holdings, Inc.",
+          "score": 1.2,
+          "signal_price": 56.05,
+          "sector_kr": "에너지",
+          "badges": [
+            "재고소진",
+            "가동률↑"
+          ]
+        },
+        {
+          "rank": 11,
+          "ticker": "PSX",
+          "title": "Phillips 66",
+          "score": 1.09,
+          "signal_price": 248.6,
+          "sector_kr": "에너지",
+          "badges": [
+            "재고소진",
+            "마진↑"
+          ]
+        },
+        {
+          "rank": 12,
+          "ticker": "OMC",
+          "title": "OMNICOM GROUP INC.",
+          "score": 1.0,
+          "signal_price": 87.5,
+          "sector_kr": "통신",
+          "badges": [
+            "선결제",
+            "마진↑"
+          ]
+        },
+        {
+          "rank": 13,
+          "ticker": "MAT",
+          "title": "MATTEL INC /DE/",
+          "score": 0.98,
+          "signal_price": 13.67,
+          "sector_kr": "경기소비",
+          "badges": [
+            "선결제",
+            "재고소진",
+            "마진↑"
+          ]
+        },
+        {
+          "rank": 14,
+          "ticker": "SCCO",
+          "title": "SOUTHERN COPPER CORP/",
+          "score": 0.97,
+          "signal_price": 142.96,
+          "sector_kr": "소재",
+          "badges": [
+            "재고소진",
+            "가동률↑",
+            "마진↑"
+          ]
+        },
+        {
+          "rank": 15,
+          "ticker": "OVV",
+          "title": "Ovintiv Inc.",
+          "score": 0.87,
+          "signal_price": 56.24,
+          "sector_kr": "에너지",
+          "badges": [
+            "가동률↑"
+          ]
+        },
+        {
+          "rank": 16,
+          "ticker": "THC",
+          "title": "TENET HEALTHCARE CORP",
+          "score": 0.87,
+          "signal_price": 304.07,
+          "sector_kr": "헬스",
+          "badges": [
+            "재고소진"
+          ]
+        },
+        {
+          "rank": 17,
+          "ticker": "KTB",
+          "title": "Kontoor Brands, Inc.",
+          "score": 0.87,
+          "signal_price": 71.29,
+          "sector_kr": "경기소비",
+          "badges": [
+            "재고소진",
+            "가동률↑",
+            "마진↑"
+          ]
+        },
+        {
+          "rank": 18,
+          "ticker": "ABM",
+          "title": "ABM INDUSTRIES INC /DE/",
+          "score": 0.85,
+          "signal_price": 52.3,
+          "sector_kr": "산업재",
+          "badges": [
+            "선결제"
+          ]
+        },
+        {
+          "rank": 19,
+          "ticker": "FANG",
+          "title": "Diamondback Energy, Inc.",
+          "score": 0.82,
+          "signal_price": 171.13,
+          "sector_kr": "에너지",
+          "badges": [
+            "가동률↑"
+          ]
+        },
+        {
+          "rank": 20,
+          "ticker": "IMAX",
+          "title": "IMAX CORP",
+          "score": 0.81,
+          "signal_price": 49.94,
+          "sector_kr": "통신",
+          "badges": [
+            "재고소진",
+            "가동률↑",
+            "마진↑"
+          ]
+        },
+        {
+          "rank": 21,
+          "ticker": "HON",
+          "title": "HONEYWELL INTERNATIONAL INC",
+          "score": 0.79,
+          "signal_price": 229.6,
+          "sector_kr": "산업재",
+          "badges": [
+            "재고소진",
+            "마진↑"
+          ]
+        },
+        {
+          "rank": 22,
+          "ticker": "ST",
+          "title": "Sensata Technologies Holding plc",
+          "score": 0.78,
+          "signal_price": 37.7,
+          "sector_kr": "테크",
+          "badges": [
+            "재고소진",
+            "마진↑"
+          ]
+        },
+        {
+          "rank": 23,
+          "ticker": "ICUI",
+          "title": "ICU MEDICAL INC/DE",
+          "score": 0.77,
+          "signal_price": 168.5,
+          "sector_kr": "헬스",
+          "badges": [
+            "선결제",
+            "재고소진",
+            "마진↑"
+          ]
+        },
+        {
+          "rank": 24,
+          "ticker": "CTRI",
+          "title": "Centuri Holdings, Inc.",
+          "score": 0.76,
+          "signal_price": 25.4,
+          "sector_kr": "유틸",
+          "badges": [
+            "선결제",
+            "가동률↑"
+          ]
+        },
+        {
+          "rank": 25,
+          "ticker": "MCHP",
+          "title": "MICROCHIP TECHNOLOGY INC",
+          "score": 0.76,
+          "signal_price": 64.93,
+          "sector_kr": "테크",
+          "badges": [
+            "재고소진",
+            "가동률↑",
+            "마진↑"
+          ]
+        }
+      ]
+    }
+  }
+}
