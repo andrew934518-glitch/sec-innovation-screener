@@ -1,5 +1,6 @@
 import html
 import json
+import logging
 import os
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -11,19 +12,22 @@ import requests
 import yfinance as yf
 from dotenv import load_dotenv
 
+logging.getLogger("yfinance").setLevel(logging.CRITICAL)
 load_dotenv()
 
 # ======================== 설정값 ========================
-SEC_USER_AGENT = os.getenv(
-    "SEC_USER_AGENT", "QuantInnovationScanner andrew934518@gmail.com"
-).strip()
+SEC_USER_AGENT = os.getenv("SEC_USER_AGENT", "").strip()
+if not SEC_USER_AGENT:
+    raise RuntimeError(
+        "SEC_USER_AGENT 환경변수가 비어 있습니다. .env 또는 GitHub Secrets에 등록해 주세요."
+    )
 
-MAX_UNIVERSE_SCAN = 800     # SEC company_tickers.json 상위 스캔 종목 수 (빠른 테스트: 400)
+MAX_UNIVERSE_SCAN = 800     # SEC company_tickers.json 상위 스캔 종목 수
 MIN_PRICE = 5.0             # 최소 주가 ($)
 MIN_ADV_USD = 20_000_000    # 최소 20일 평균 일거래대금 ($20M)
 MAX_DD_FROM_HIGH = -20.0    # 52주 신고가 대비 최대 허용 낙폭 (%)
 
-# 펀더멘털 모멘텀 하드 게이트 (제2의 엔비디아 발굴 기준)
+# 펀더멘털 모멘텀 하드 게이트
 MIN_REV_YOY = 15.0          # 최근 분기 매출 YoY 성장률 최소치 (%)
 MIN_REV_ACCEL = 0.0         # 매출 성장 가속도 (최근 YoY - 직전 YoY > 0%p)
 MIN_RULE_OF_40 = 35.0       # Rule of 40 (매출 YoY + FCF마진 또는 OPM)
@@ -37,7 +41,6 @@ OUT_HTML = Path("docs/innovation_screener.html")
 KST = timezone(timedelta(hours=9))
 SEC_HEADERS = {"User-Agent": SEC_USER_AGENT, "Accept-Encoding": "gzip, deflate"}
 
-# US-GAAP 회계 태그 폴백 우선순위
 TAGS = {
     "rev": [
         "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -62,7 +65,6 @@ TAGS = {
 
 
 def fetch_sec_universe(limit: int = MAX_UNIVERSE_SCAN) -> dict[str, dict]:
-    """SEC 공식 티커-CIK 매핑 목록 로드."""
     res = requests.get(
         "https://www.sec.gov/files/company_tickers.json",
         headers=SEC_HEADERS,
@@ -90,7 +92,6 @@ def fetch_sec_universe(limit: int = MAX_UNIVERSE_SCAN) -> dict[str, dict]:
 
 
 def prefilter_price_trend(tickers: list[str]) -> pd.DataFrame:
-    """1단계: yfinance 일괄 다운로드로 유동성 + 200일선 + 52주 신고가 근접 종목 1차 필터."""
     print(f"[1/3] yfinance 가격·추세 일괄 조회 중 ({len(tickers)}종목)...")
     raw = yf.download(
         tickers=tickers,
@@ -141,7 +142,7 @@ def prefilter_price_trend(tickers: list[str]) -> pd.DataFrame:
             )
 
     df = pd.DataFrame(rows)
-    print(f"    -> 유동성+상승추세(200일선 상회 & 신고가 {MAX_DD_FROM_HIGH:.0f}% 이내) 통과: {len(df)}종목")
+    print(f"    -> 유동성+상승추세 통과: {len(df)}종목")
     return df
 
 
@@ -153,11 +154,6 @@ def _parse_date(s: str) -> date | None:
 
 
 def extract_quarterly_series(us_gaap: dict, tag_candidates: list[str]) -> tuple[dict[date, float], str]:
-    """
-    US-GAAP 태그에서 단독 분기 시계열 복원.
-    - 75~105일 항목은 단독 분기로 직접 사용
-    - 누적(6M/9M/12M) 항목은 같은 start일(±5일) 직전 누적치를 차감해 Q2/Q3/Q4 복원
-    """
     chosen_units = None
     for tag in tag_candidates:
         node = us_gaap.get(tag)
@@ -167,7 +163,6 @@ def extract_quarterly_series(us_gaap: dict, tag_candidates: list[str]) -> tuple[
     if not chosen_units:
         return {}, ""
 
-    # (start, end)별 최신 공시(filed) 값만 유지
     period_map: dict[tuple[date, date], tuple[str, float]] = {}
     latest_filed = ""
 
@@ -202,7 +197,6 @@ def extract_quarterly_series(us_gaap: dict, tag_candidates: list[str]) -> tuple[
         elif 160 <= days <= 385:
             cumulative.append((st, en, filed, val))
 
-    # 누적 데이터에서 단독 분기(특히 Q4 및 OCF/CapEx) 복원
     all_by_start: list[tuple[date, date, str, float]] = [
         (st, en, filed, val) for (st, en), (filed, val) in period_map.items()
     ]
@@ -211,7 +205,6 @@ def extract_quarterly_series(us_gaap: dict, tag_candidates: list[str]) -> tuple[
     for st2, en2, f2, v2 in cumulative:
         if en2 in standalone:
             continue
-        # 같은 회계연도 시작일(±5일)이면서 종료일이 약 1분기(75~105일) 앞선 누적 항목 탐색
         best_prev = None
         for st1, en1, f1, v1 in all_by_start:
             if abs((st2 - st1).days) <= 5 and 75 <= (en2 - en1).days <= 105:
@@ -224,7 +217,6 @@ def extract_quarterly_series(us_gaap: dict, tag_candidates: list[str]) -> tuple[
 
 
 def find_yoy_value(series: dict[date, float], target_end: date) -> float | None:
-    """target_end 기준 정확히 1년 전(350~380일 전) 분기 값 탐색."""
     best_diff = 999
     best_val = None
     for d, v in series.items():
@@ -236,7 +228,6 @@ def find_yoy_value(series: dict[date, float], target_end: date) -> float | None:
 
 
 def parse_sec_fundamentals(cik: str) -> dict | None:
-    """단일 기업의 SEC companyfacts 조회 및 펀더멘털 모멘텀 지표 계산."""
     url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
     res = requests.get(url, headers=SEC_HEADERS, timeout=20)
     if res.status_code != 200:
@@ -254,7 +245,7 @@ def parse_sec_fundamentals(cik: str) -> dict | None:
     dates = sorted(rev.keys())
     q0, q1 = dates[-1], dates[-2]
     if (date.today() - q0).days > 200:
-        return None  # 오래된 미공시·상폐 종목 제외
+        return None
 
     r0 = rev[q0]
     r0_prev_yr = find_yoy_value(rev, q0)
@@ -267,7 +258,6 @@ def parse_sec_fundamentals(cik: str) -> dict | None:
     rev_yoy_prev = (r1 / r1_prev_yr - 1.0) * 100.0
     rev_accel = rev_yoy_now - rev_yoy_prev
 
-    # 매출총이익(GP) 및 GPM 확장
     gp, _ = extract_quarterly_series(us_gaap, TAGS["gp"])
     if q0 not in gp:
         cogs, _ = extract_quarterly_series(us_gaap, TAGS["cogs"])
@@ -283,7 +273,6 @@ def parse_sec_fundamentals(cik: str) -> dict | None:
         else None
     )
 
-    # 영업이익(OPM) 확장
     opinc, _ = extract_quarterly_series(us_gaap, TAGS["opinc"])
     opm_now = (opinc[q0] / r0 * 100.0) if (q0 in opinc and r0 > 0) else None
     op_yoy = find_yoy_value(opinc, q0)
@@ -293,7 +282,6 @@ def parse_sec_fundamentals(cik: str) -> dict | None:
         else None
     )
 
-    # TTM 현금흐름 & R&D
     last4 = dates[-4:]
     ttm_rev = sum(rev[d] for d in last4)
     ocf, _ = extract_quarterly_series(us_gaap, TAGS["ocf"])
@@ -359,11 +347,11 @@ def build_html_report(
     stats: dict,
     now_str: str,
 ) -> str:
-    def render_rows(df: pd.DataFrame) -> str:
+    def render_rows(df: pd.DataFrame, limit: int) -> str:
         if df.empty:
             return "<tr><td colspan='13' style='text-align:center;color:#8b949e;padding:12px;'>조건을 만족하는 종목이 없습니다.</td></tr>"
         out = []
-        for idx, r in enumerate(df.head(25).itertuples(), start=1):
+        for idx, r in enumerate(df.head(limit).itertuples(), start=1):
             gpm_s = f"{r.gpm:.1f}%" if pd.notna(r.gpm) else "-"
             gd_s = f"{r.gpm_delta:+.1f}%p" if pd.notna(r.gpm_delta) else "-"
             opm_s = f"{r.opm:.1f}%" if pd.notna(r.opm) else "-"
@@ -374,7 +362,7 @@ def build_html_report(
             acc_cls = "pos" if r.rev_accel > 0 else "warn"
             out.append(
                 f"<tr>"
-                f"<td>{idx}</td>"
+                f"<td class='rank'>{idx}</td>"
                 f"<td><b>{html.escape(str(r.ticker))}</b></td>"
                 f"<td class='clip' title='{html.escape(str(r.title))}'>{html.escape(str(r.title))}</td>"
                 f"<td class='org'>{r.score:+.2f}</td>"
@@ -391,88 +379,142 @@ def build_html_report(
             )
         return "".join(out)
 
-    return f"""<!DOCTYPE html>
+    template = """<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>SEC EDGAR 펀더멘털 모멘텀 · 혁신 수혜주 스크리너</title>
 <style>
-  :root {{ color-scheme: dark; }}
-  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-  body {{
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
     background: #191919; color: #e6e6e6;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
-    padding: 8px;
-  }}
-  .card {{ background: #202020; border: 1px solid #2e2e2e; border-radius: 10px; padding: 12px 14px; }}
-  h2 {{ font-size: 14px; color: #f3f3f3; margin-bottom: 4px; }}
-  .meta {{ font-size: 10.5px; color: #8b949e; margin-bottom: 8px; }}
-  .pills {{ display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }}
-  .pill {{ font-size: 10px; padding: 3px 8px; border-radius: 5px; background: #191919; border: 1px solid #2e2e2e; color: #c9d1d9; }}
-  .pill.ok {{ border-color: #244a34; background: #16261d; color: #3fb950; font-weight: 700; }}
-  .pill.blue {{ border-color: #1f4266; background: #132030; color: #58a6ff; font-weight: 700; }}
-  .section-title {{ font-size: 11.5px; font-weight: 700; color: #ffa657; margin: 12px 0 6px; }}
-  table {{ width: 100%; border-collapse: collapse; font-size: 10.5px; }}
-  th, td {{ padding: 5px 6px; border-bottom: 1px solid #2a2a2a; text-align: left; font-variant-numeric: tabular-nums; }}
-  th {{ color: #8b949e; font-weight: 600; background: #1a1a1a; }}
-  tr:hover {{ background: #262626; }}
-  .clip {{ max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #c9d1d9; }}
-  .pos {{ color: #3fb950; font-weight: 700; }}
-  .ok {{ color: #58a6ff; font-weight: 700; }}
-  .org {{ color: #ffa657; font-weight: 700; }}
-  .warn {{ color: #e3b341; font-weight: 700; }}
-  .sub {{ color: #8b949e; font-size: 9.5px; }}
-  .note {{ margin-top: 8px; font-size: 10px; color: #8b949e; line-height: 1.5; }}
+    padding: 6px;
+  }
+  .card { background: #202020; border: 1px solid #2e2e2e; border-radius: 10px; padding: 10px 14px; }
+  .header-row {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 10px; flex-wrap: wrap; margin-bottom: 6px;
+  }
+  h2 { font-size: 13.5px; color: #f3f3f3; margin-bottom: 2px; }
+  .meta { font-size: 10px; color: #8b949e; }
+  .tabs { display: flex; gap: 5px; }
+  .tab-btn {
+    background: #191919; color: #8b949e; border: 1px solid #303030;
+    border-radius: 6px; padding: 5px 10px; font-size: 10.5px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .tab-btn:hover { color: #e6e6e6; border-color: #484f58; }
+  .tab-btn.active {
+    background: #16261d; color: #3fb950; border-color: #2ea043;
+  }
+  .tab-btn.watch.active {
+    background: #2b2113; color: #ffa657; border-color: #d29922;
+  }
+  .pills { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .pill { font-size: 9.8px; padding: 2px 7px; border-radius: 5px; background: #191919; border: 1px solid #2e2e2e; color: #c9d1d9; }
+  .pill.ok { border-color: #244a34; background: #16261d; color: #3fb950; font-weight: 700; }
+  .pill.blue { border-color: #1f4266; background: #132030; color: #58a6ff; font-weight: 700; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .section-sub { font-size: 10.5px; font-weight: 700; color: #ffa657; margin-bottom: 5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 10.2px; }
+  th, td { padding: 3.8px 5px; border-bottom: 1px solid #282828; text-align: left; font-variant-numeric: tabular-nums; line-height: 1.25; }
+  th { color: #8b949e; font-weight: 600; background: #1a1a1a; padding: 5px 5px; }
+  tr:hover { background: #262626; }
+  .rank { color: #8b949e; width: 28px; }
+  .clip { max-width: 175px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #c9d1d9; }
+  .pos { color: #3fb950; font-weight: 700; }
+  .ok { color: #58a6ff; font-weight: 700; }
+  .org { color: #ffa657; font-weight: 700; }
+  .warn { color: #e3b341; font-weight: 700; }
+  .sub { color: #8b949e; font-size: 9.2px; }
+  .note { margin-top: 7px; font-size: 9.5px; color: #8b949e; line-height: 1.45; }
 </style>
 </head>
 <body>
 <div class="card">
-  <h2>SEC EDGAR 펀더멘털 모멘텀 스크리너 — 구조적 성장·혁신 수혜주 발굴</h2>
-  <div class="meta">데이터: 미국 SEC XBRL 공식 공시(10-Q/10-K) + yfinance 추세 | Updated: {now_str}</div>
-  <div class="pills">
-    <span class="pill">스캔 풀: {stats['scanned']}종목</span>
-    <span class="pill blue">추세+유동성 통과: {stats['trend_passed']}종목</span>
-    <span class="pill">SEC 재무 추출: {stats['sec_parsed']}종목</span>
-    <span class="pill ok">핵심 게이트 통과: {stats['gate_passed']}종목</span>
+  <div class="header-row">
+    <div>
+      <h2>SEC EDGAR 펀더멘털 모멘텀 스크리너 — 구조적 성장·혁신 수혜주 발굴</h2>
+      <div class="meta">데이터: 미국 SEC XBRL 공식 공시(10-Q/10-K) + yfinance 추세 | Updated: __NOW__</div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('tab-strict', this)">핵심 통과 Top 25 (__GATE_CNT__)</button>
+      <button class="tab-btn watch" onclick="switchTab('tab-watch', this)">차선 후보 Top 15 (__WATCH_CNT__)</button>
+    </div>
   </div>
 
-  <div class="section-title">1. 핵심 혁신 성장 게이트 통과 Top 25 (매출 YoY ≥ {MIN_REV_YOY:.0f}% · 성장 가속 · 마진 확장 · OCF 흑자 · Rule of 40 ≥ {MIN_RULE_OF_40:.0f})</div>
-  <table>
-    <thead>
-      <tr>
-        <th>순위</th><th>티커</th><th>기업명</th><th>종합점수</th>
-        <th>매출 YoY</th><th>가속도</th><th>GPM (YoY)</th><th>OPM (YoY)</th>
-        <th>Rule40</th><th>FCF마진</th><th>R&amp;D비중</th><th>6M수익 (고점대비)</th><th>최근공시일</th>
-      </tr>
-    </thead>
-    <tbody>{render_rows(passed_df)}</tbody>
-  </table>
+  <div class="pills">
+    <span class="pill">스캔 풀: __SCANNED__종목</span>
+    <span class="pill blue">추세+유동성 통과: __TREND__종목</span>
+    <span class="pill">SEC 재무 추출: __PARSED__종목</span>
+    <span class="pill ok">핵심 게이트 통과: __GATE_CNT__종목</span>
+  </div>
 
-  <div class="section-title">2. 차선 관찰 후보 Top 10 (추세·고성장·OCF 흑자 충족 · 가속도/마진 일부 완화)</div>
-  <table>
-    <thead>
-      <tr>
-        <th>순위</th><th>티커</th><th>기업명</th><th>종합점수</th>
-        <th>매출 YoY</th><th>가속도</th><th>GPM (YoY)</th><th>OPM (YoY)</th>
-        <th>Rule40</th><th>FCF마진</th><th>R&amp;D비중</th><th>6M수익 (고점대비)</th><th>최근공시일</th>
-      </tr>
-    </thead>
-    <tbody>{render_rows(watchlist_df.head(10))}</tbody>
-  </table>
+  <div id="tab-strict" class="tab-panel active">
+    <div class="section-sub">핵심 혁신 성장 게이트 (매출 YoY ≥ __MIN_REV__% · 성장 가속 · 마진 확장 · OCF 흑자 · Rule of 40 ≥ __MIN_R40__)</div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>티커</th><th>기업명</th><th>종합점수</th>
+          <th>매출 YoY</th><th>가속도</th><th>GPM (YoY)</th><th>OPM (YoY)</th>
+          <th>Rule40</th><th>FCF마진</th><th>R&amp;D비중</th><th>6M수익 (고점대비)</th><th>최근공시일</th>
+        </tr>
+      </thead>
+      <tbody>__STRICT_ROWS__</tbody>
+    </table>
+  </div>
+
+  <div id="tab-watch" class="tab-panel">
+    <div class="section-sub">차선 관찰 후보 (추세·매출 YoY ≥ 12%·OCF 흑자·Rule of 40 ≥ 25 충족 · 가속도/마진 일부 완화)</div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>티커</th><th>기업명</th><th>종합점수</th>
+          <th>매출 YoY</th><th>가속도</th><th>GPM (YoY)</th><th>OPM (YoY)</th>
+          <th>Rule40</th><th>FCF마진</th><th>R&amp;D비중</th><th>6M수익 (고점대비)</th><th>최근공시일</th>
+        </tr>
+      </thead>
+      <tbody>__WATCH_ROWS__</tbody>
+    </table>
+  </div>
 
   <div class="note">
-    * <b>종합점수:</b> 매출 가속도(30%) + 매출 성장률(20%) + 마진 확장폭(20%) + Rule of 40(15%) + 6개월 추세·52주 신고가 근접도(15%) Z-Score 합산.<br/>
-    * <b>운용 원칙:</b> 초기 동일비중 진입 후, 분기 매출 가속 둔화·마진 꺾임 또는 200일선 이탈/고점 대비 -20~25% 트레일링 스톱 전까지 승자 보유(Let Winners Run).
+    * <b>종합점수:</b> 매출 가속도(30%) + 매출 성장률(20%) + 마진 확장폭(20%) + Rule of 40(15%) + 6개월 추세·52주 신고가 근접도(15%) Z-Score 합산.
+    &nbsp;|&nbsp; <b>운용 원칙:</b> 초기 동일비중 진입 후 분기 매출 가속 둔화·마진 꺾임 또는 200일선 이탈/고점 대비 -20~25% 트레일링 스톱 전까지 보유(Let Winners Run).
   </div>
 </div>
+<script>
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
 </body>
 </html>
 """
 
+    return (
+        template.replace("__NOW__", now_str)
+        .replace("__SCANNED__", str(stats["scanned"]))
+        .replace("__TREND__", str(stats["trend_passed"]))
+        .replace("__PARSED__", str(stats["sec_parsed"]))
+        .replace("__GATE_CNT__", str(stats["gate_passed"]))
+        .replace("__WATCH_CNT__", str(len(watchlist_df)))
+        .replace("__MIN_REV__", f"{MIN_REV_YOY:.0f}")
+        .replace("__MIN_R40__", f"{MIN_RULE_OF_40:.0f}")
+        .replace("__STRICT_ROWS__", render_rows(passed_df, 25))
+        .replace("__WATCH_ROWS__", render_rows(watchlist_df, 15))
+    )
+
 
 def main() -> None:
-    print(f"[INFO] User-Agent 설정 확인 완료 (이메일 보호 모드)")
+    print("[INFO] User-Agent 설정 확인 완료 (이메일 보호 모드)")
     universe = fetch_sec_universe(MAX_UNIVERSE_SCAN)
     trend_df = prefilter_price_trend(list(universe.keys()))
     if trend_df.empty:
@@ -498,7 +540,7 @@ def main() -> None:
                 f_data = parse_sec_fundamentals(meta["cik"])
                 api_calls += 1
                 cache[sym] = {"cached_at": today_iso, "data": f_data}
-                time.sleep(0.12)  # SEC 공정 접근 제한(초당 10회 이하) 준수
+                time.sleep(0.12)
             except Exception as e:
                 print(f"    [WARN] {sym} 조회 실패: {e}")
                 f_data = None
@@ -527,11 +569,9 @@ def main() -> None:
     if df.empty:
         raise RuntimeError("SEC 재무 데이터를 파싱한 종목이 없습니다.")
 
-    # 마진 확장 통합 지표
     df["margin_exp"] = df[["gpm_delta", "opm_delta"]].mean(axis=1).fillna(0.0)
     df["trend_raw"] = 0.6 * df["ret_6m"] + 0.4 * (100.0 + df["dist_52w"])
 
-    # 크로스섹션 Z-Score 종합 점수
     df["score"] = (
         0.30 * zscore_clip(df["rev_accel"])
         + 0.20 * zscore_clip(df["rev_yoy"])
@@ -540,7 +580,6 @@ def main() -> None:
         + 0.15 * zscore_clip(df["trend_raw"])
     ).round(2)
 
-    # 핵심 하드 게이트 판정
     ocf_ok = (df["ttm_ocf_m"].fillna(-1) > 0) if REQUIRE_OCF_POS else True
     margin_ok = (df["gpm_delta"].fillna(-99) > 0) | (df["opm_delta"].fillna(-99) > 0)
 
@@ -561,7 +600,6 @@ def main() -> None:
     passed_df = df[strict_mask].sort_values("score", ascending=False).reset_index(drop=True)
     watchlist_df = df[watch_mask].sort_values("score", ascending=False).reset_index(drop=True)
 
-    # CSV & HTML 저장
     passed_df.head(25).to_csv(OUT_CSV, index=False, encoding="utf-8-sig")
     now_str = datetime.now(KST).strftime("%Y-%m-%d %H:%M KST")
     stats = {
@@ -574,15 +612,9 @@ def main() -> None:
     OUT_HTML.parent.mkdir(parents=True, exist_ok=True)
     OUT_HTML.write_text(build_html_report(passed_df, watchlist_df, stats, now_str), encoding="utf-8")
 
-    print(f"\n[3/3] 생성 완료!")
+    print("\n[3/3] 생성 완료!")
     print(f" - CSV  : {OUT_CSV.resolve()}")
     print(f" - HTML : {OUT_HTML.resolve()}")
-    print("\n=== 핵심 혁신 성장 게이트 통과 Top 10 ===")
-    cols = ["ticker", "score", "rev_yoy", "rev_accel", "gpm_delta", "opm_delta", "rule_of_40", "ret_6m", "filed"]
-    if not passed_df.empty:
-        print(passed_df[cols].head(10).to_string(index=False))
-    else:
-        print("엄격 조건 통과 종목 0건 (HTML 하단 '차선 관찰 후보' 확인)")
 
 
 if __name__ == "__main__":
