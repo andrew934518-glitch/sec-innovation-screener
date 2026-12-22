@@ -1,0 +1,34 @@
+name: Update Bottleneck Value Screener
+
+on:
+  schedule:
+    - cron: '15 23 * * 1-5'  # 화~토 08:15 KST (기존 혁신 스크리너 08:05와 충돌 방지)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-bottleneck-screener:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install yfinance pandas numpy requests python-dotenv
+      - name: Run Bottleneck Value Screener
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: python sec_bottleneck_value_screener.py
+      - name: Commit & Push Report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/bottleneck_value.html bottleneck_value_top25.csv sec_bottleneck_cache.json
+          if ! git diff --staged --quiet; then
+            git commit -m "Update Bottleneck Value Screener report & cache"
+            git pull --rebase
+            git push
+          fi
