@@ -22,7 +22,8 @@ if not SEC_USER_AGENT:
         "SEC_USER_AGENT 환경변수가 비어 있습니다. .env 또는 GitHub Secrets에 등록해 주세요."
     )
 
-MAX_UNIVERSE_SCAN = 800     # SEC company_tickers.json 상위 스캔 종목 수
+MAX_UNIVERSE_SCAN = 2500    # SEC company_tickers.json 상위 스캔 종목 수 (2,500종목 확장)
+YF_BATCH_SIZE = 300         # yfinance 분할 다운로드 배치 크기 (차단·타임아웃 방지)
 MIN_PRICE = 5.0             # 최소 주가 ($)
 MIN_ADV_USD = 20_000_000    # 최소 20일 평균 일거래대금 ($20M)
 MAX_DD_FROM_HIGH = -20.0    # 52주 신고가 대비 최대 허용 낙폭 (%)
@@ -41,27 +42,48 @@ OUT_HTML = Path("docs/innovation_screener.html")
 KST = timezone(timedelta(hours=9))
 SEC_HEADERS = {"User-Agent": SEC_USER_AGENT, "Accept-Encoding": "gzip, deflate"}
 
+# US-GAAP + IFRS(외국계 ADR) 회계 태그 폴백 우선순위
 TAGS = {
     "rev": [
-        "RevenueFromContractWithCustomerExcludingAssessedTax",
-        "RevenueFromContractWithCustomerIncludingAssessedTax",
-        "Revenues",
-        "SalesRevenueNet",
-        "SalesRevenueGoodsNet",
+        ("us-gaap", "RevenueFromContractWithCustomerExcludingAssessedTax"),
+        ("us-gaap", "RevenueFromContractWithCustomerIncludingAssessedTax"),
+        ("us-gaap", "Revenues"),
+        ("us-gaap", "SalesRevenueNet"),
+        ("us-gaap", "SalesRevenueGoodsNet"),
+        ("ifrs-full", "Revenue"),
+        ("ifrs-full", "RevenueFromContractsWithCustomers"),
     ],
-    "gp": ["GrossProfit"],
-    "cogs": ["CostOfGoodsAndServicesSold", "CostOfRevenue", "CostOfGoodsSold"],
-    "opinc": ["OperatingIncomeLoss"],
+    "gp": [
+        ("us-gaap", "GrossProfit"),
+        ("ifrs-full", "GrossProfit"),
+    ],
+    "cogs": [
+        ("us-gaap", "CostOfGoodsAndServicesSold"),
+        ("us-gaap", "CostOfRevenue"),
+        ("us-gaap", "CostOfGoodsSold"),
+        ("ifrs-full", "CostOfSales"),
+    ],
+    "opinc": [
+        ("us-gaap", "OperatingIncomeLoss"),
+        ("ifrs-full", "ProfitLossFromOperatingActivities"),
+    ],
     "rd": [
-        "ResearchAndDevelopmentExpense",
-        "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost",
+        ("us-gaap", "ResearchAndDevelopmentExpense"),
+        ("us-gaap", "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost"),
+        ("ifrs-full", "ResearchAndDevelopmentExpense"),
     ],
-    "ocf": ["NetCashProvidedByUsedInOperatingActivities"],
+    "ocf": [
+        ("us-gaap", "NetCashProvidedByUsedInOperatingActivities"),
+        ("ifrs-full", "CashFlowsFromUsedInOperatingActivities"),
+    ],
     "capex": [
-        "PaymentsToAcquirePropertyPlantAndEquipment",
-        "PaymentsToAcquireProductiveAssets",
+        ("us-gaap", "PaymentsToAcquirePropertyPlantAndEquipment"),
+        ("us-gaap", "PaymentsToAcquireProductiveAssets"),
+        ("ifrs-full", "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"),
     ],
 }
+
+VALID_FORMS = ("10-Q", "10-K", "10-Q/A", "10-K/A", "20-F", "20-F/A", "6-K")
 
 
 def fetch_sec_universe(limit: int = MAX_UNIVERSE_SCAN) -> dict[str, dict]:
@@ -92,54 +114,72 @@ def fetch_sec_universe(limit: int = MAX_UNIVERSE_SCAN) -> dict[str, dict]:
 
 
 def prefilter_price_trend(tickers: list[str]) -> pd.DataFrame:
-    print(f"[1/3] yfinance 가격·추세 일괄 조회 중 ({len(tickers)}종목)...")
-    raw = yf.download(
-        tickers=tickers,
-        period="15mo",
-        auto_adjust=True,
-        threads=True,
-        progress=False,
-    )
-    if raw is None or raw.empty:
-        raise RuntimeError("yfinance 데이터를 불러오지 못했습니다.")
-
-    close_df = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw[["Close"]]
-    vol_df = raw["Volume"] if isinstance(raw.columns, pd.MultiIndex) else raw[["Volume"]]
-
+    """1단계: yfinance 300종목 배치 다운로드로 유동성 + 200일선 + 52주 신고가 근접 종목 필터."""
+    print(f"[1/3] yfinance 가격·추세 배치 조회 중 (총 {len(tickers)}종목 · 배치 {YF_BATCH_SIZE})...")
     rows = []
-    for sym in tickers:
-        if sym not in close_df.columns or sym not in vol_df.columns:
-            continue
-        px = close_df[sym].dropna()
-        vl = vol_df[sym].reindex(px.index).fillna(0.0)
-        if len(px) < 210:
-            continue
 
-        last_px = float(px.iloc[-1])
-        sma200 = float(px.iloc[-200:].mean())
-        high52 = float(px.iloc[-252:].max()) if len(px) >= 252 else float(px.max())
-        adv20 = float((px.iloc[-20:] * vl.iloc[-20:]).mean())
-
-        if last_px < MIN_PRICE or adv20 < MIN_ADV_USD:
-            continue
-
-        dist_high = (last_px / high52 - 1.0) * 100.0 if high52 > 0 else -100.0
-        vs_sma200 = (last_px / sma200 - 1.0) * 100.0 if sma200 > 0 else -100.0
-        ret_6m = (last_px / float(px.iloc[-126]) - 1.0) * 100.0 if len(px) >= 126 else 0.0
-        ret_12m = (last_px / float(px.iloc[-252]) - 1.0) * 100.0 if len(px) >= 252 else ret_6m
-
-        if last_px > sma200 and dist_high >= MAX_DD_FROM_HIGH:
-            rows.append(
-                {
-                    "ticker": sym,
-                    "price": round(last_px, 2),
-                    "adv_m": round(adv20 / 1e6, 1),
-                    "vs_sma200": round(vs_sma200, 1),
-                    "dist_52w": round(dist_high, 1),
-                    "ret_6m": round(ret_6m, 1),
-                    "ret_12m": round(ret_12m, 1),
-                }
+    for start_i in range(0, len(tickers), YF_BATCH_SIZE):
+        batch = tickers[start_i : start_i + YF_BATCH_SIZE]
+        try:
+            raw = yf.download(
+                tickers=batch,
+                period="15mo",
+                auto_adjust=True,
+                threads=True,
+                progress=False,
             )
+        except Exception as e:
+            print(f"    [WARN] 배치 {start_i}~{start_i + len(batch)} 실패: {e}")
+            time.sleep(2.0)
+            continue
+
+        if raw is None or raw.empty:
+            continue
+
+        if isinstance(raw.columns, pd.MultiIndex):
+            close_df = raw["Close"]
+            vol_df = raw["Volume"]
+        else:
+            sym0 = batch[0]
+            close_df = pd.DataFrame({sym0: raw["Close"]})
+            vol_df = pd.DataFrame({sym0: raw["Volume"]})
+
+        for sym in batch:
+            if sym not in close_df.columns or sym not in vol_df.columns:
+                continue
+            px = close_df[sym].dropna()
+            vl = vol_df[sym].reindex(px.index).fillna(0.0)
+            if len(px) < 210:
+                continue
+
+            last_px = float(px.iloc[-1])
+            sma200 = float(px.iloc[-200:].mean())
+            high52 = float(px.iloc[-252:].max()) if len(px) >= 252 else float(px.max())
+            adv20 = float((px.iloc[-20:] * vl.iloc[-20:]).mean())
+
+            if last_px < MIN_PRICE or adv20 < MIN_ADV_USD:
+                continue
+
+            dist_high = (last_px / high52 - 1.0) * 100.0 if high52 > 0 else -100.0
+            vs_sma200 = (last_px / sma200 - 1.0) * 100.0 if sma200 > 0 else -100.0
+            ret_6m = (last_px / float(px.iloc[-126]) - 1.0) * 100.0 if len(px) >= 126 else 0.0
+            ret_12m = (last_px / float(px.iloc[-252]) - 1.0) * 100.0 if len(px) >= 252 else ret_6m
+
+            if last_px > sma200 and dist_high >= MAX_DD_FROM_HIGH:
+                rows.append(
+                    {
+                        "ticker": sym,
+                        "price": round(last_px, 2),
+                        "adv_m": round(adv20 / 1e6, 1),
+                        "vs_sma200": round(vs_sma200, 1),
+                        "dist_52w": round(dist_high, 1),
+                        "ret_6m": round(ret_6m, 1),
+                        "ret_12m": round(ret_12m, 1),
+                    }
+                )
+
+        if start_i + YF_BATCH_SIZE < len(tickers):
+            time.sleep(0.8)
 
     df = pd.DataFrame(rows)
     print(f"    -> 유동성+상승추세 통과: {len(df)}종목")
@@ -153,13 +193,31 @@ def _parse_date(s: str) -> date | None:
         return None
 
 
-def extract_quarterly_series(us_gaap: dict, tag_candidates: list[str]) -> tuple[dict[date, float], str]:
+def _pick_currency_units(units_dict: dict) -> list[dict] | None:
+    """USD 우선 선택, 없으면(외국계 IFRS ADR) 가장 레코드가 많은 화폐 단위 선택."""
+    if not units_dict:
+        return None
+    if "USD" in units_dict and units_dict["USD"]:
+        return units_dict["USD"]
+    best_unit = max(
+        ((k, v) for k, v in units_dict.items() if isinstance(v, list) and k != "shares"),
+        key=lambda kv: len(kv[1]),
+        default=(None, None),
+    )
+    return best_unit[1]
+
+
+def extract_quarterly_series(
+    facts_root: dict, tag_candidates: list[tuple[str, str]]
+) -> tuple[dict[date, float], str]:
     chosen_units = None
-    for tag in tag_candidates:
-        node = us_gaap.get(tag)
-        if node and "USD" in node.get("units", {}):
-            chosen_units = node["units"]["USD"]
-            break
+    for taxonomy, tag in tag_candidates:
+        node = facts_root.get(taxonomy, {}).get(tag)
+        if node:
+            u = _pick_currency_units(node.get("units", {}))
+            if u:
+                chosen_units = u
+                break
     if not chosen_units:
         return {}, ""
 
@@ -168,7 +226,7 @@ def extract_quarterly_series(us_gaap: dict, tag_candidates: list[str]) -> tuple[
 
     for rec in chosen_units:
         form = rec.get("form", "")
-        if form not in ("10-Q", "10-K", "10-Q/A", "10-K/A"):
+        if form not in VALID_FORMS:
             continue
         st = _parse_date(str(rec.get("start", "")))
         en = _parse_date(str(rec.get("end", "")))
@@ -234,11 +292,11 @@ def parse_sec_fundamentals(cik: str) -> dict | None:
         return None
 
     data = res.json()
-    us_gaap = data.get("facts", {}).get("us-gaap", {})
-    if not us_gaap:
+    facts_root = data.get("facts", {})
+    if not facts_root:
         return None
 
-    rev, latest_filed = extract_quarterly_series(us_gaap, TAGS["rev"])
+    rev, latest_filed = extract_quarterly_series(facts_root, TAGS["rev"])
     if len(rev) < 6:
         return None
 
@@ -258,9 +316,9 @@ def parse_sec_fundamentals(cik: str) -> dict | None:
     rev_yoy_prev = (r1 / r1_prev_yr - 1.0) * 100.0
     rev_accel = rev_yoy_now - rev_yoy_prev
 
-    gp, _ = extract_quarterly_series(us_gaap, TAGS["gp"])
+    gp, _ = extract_quarterly_series(facts_root, TAGS["gp"])
     if q0 not in gp:
-        cogs, _ = extract_quarterly_series(us_gaap, TAGS["cogs"])
+        cogs, _ = extract_quarterly_series(facts_root, TAGS["cogs"])
         for d in dates[-8:]:
             if d in rev and d in cogs:
                 gp[d] = rev[d] - cogs[d]
@@ -273,7 +331,7 @@ def parse_sec_fundamentals(cik: str) -> dict | None:
         else None
     )
 
-    opinc, _ = extract_quarterly_series(us_gaap, TAGS["opinc"])
+    opinc, _ = extract_quarterly_series(facts_root, TAGS["opinc"])
     opm_now = (opinc[q0] / r0 * 100.0) if (q0 in opinc and r0 > 0) else None
     op_yoy = find_yoy_value(opinc, q0)
     opm_delta = (
@@ -284,9 +342,9 @@ def parse_sec_fundamentals(cik: str) -> dict | None:
 
     last4 = dates[-4:]
     ttm_rev = sum(rev[d] for d in last4)
-    ocf, _ = extract_quarterly_series(us_gaap, TAGS["ocf"])
-    capex, _ = extract_quarterly_series(us_gaap, TAGS["capex"])
-    rd, _ = extract_quarterly_series(us_gaap, TAGS["rd"])
+    ocf, _ = extract_quarterly_series(facts_root, TAGS["ocf"])
+    capex, _ = extract_quarterly_series(facts_root, TAGS["capex"])
+    rd, _ = extract_quarterly_series(facts_root, TAGS["rd"])
 
     ocf_vals = [ocf[d] for d in last4 if d in ocf]
     ttm_ocf = sum(ocf_vals) if len(ocf_vals) == 4 else None
@@ -439,7 +497,7 @@ def build_html_report(
   <div class="header-row">
     <div>
       <h2>SEC EDGAR 펀더멘털 모멘텀 스크리너 — 구조적 성장·혁신 수혜주 발굴</h2>
-      <div class="meta">데이터: 미국 SEC XBRL 공식 공시(10-Q/10-K) + yfinance 추세 | Updated: __NOW__</div>
+      <div class="meta">데이터: 미국 SEC XBRL 공식 공시(US-GAAP + IFRS) + yfinance 추세 | Updated: __NOW__</div>
     </div>
     <div class="tabs">
       <button class="tab-btn active" onclick="switchTab('tab-strict', this)">핵심 통과 Top 25 (__GATE_CNT__)</button>
