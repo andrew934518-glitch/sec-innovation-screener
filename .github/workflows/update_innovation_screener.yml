@@ -1,0 +1,34 @@
+name: Update SEC Innovation Screener
+
+on:
+  schedule:
+    - cron: '05 23 * * 1-5'  # 화~토 08:05 KST (미국장 마감 & 기존 모델 종료 후 독립 실행)
+  workflow_dispatch:          # GitHub Actions 탭에서 즉시 수동 실행 가능
+
+permissions:
+  contents: write
+
+jobs:
+  run-innovation-screener:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install yfinance pandas numpy requests python-dotenv
+      - name: Run SEC Innovation Screener
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: python sec_innovation_screener.py
+      - name: Commit & Push Report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/innovation_screener.html innovation_screener_top25.csv sec_fundamentals_cache.json
+          if ! git diff --staged --quiet; then
+            git commit -m "Update SEC Innovation Screener report & cache"
+            git pull --rebase
+            git push
+          fi
