@@ -1,0 +1,32 @@
+name: Update Weekly Validation Tracker
+
+on:
+  schedule:
+    - cron: '30 23 * * 5'  # 매주 토요일 08:30 KST (08:05 혁신 · 08:15 병목 종료 후 자동 봉인·채점)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-weekly-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install yfinance pandas numpy
+      - name: Run Weekly Validation Tracker
+        run: python weekly_validation_tracker.py
+      - name: Commit & Push Validation Report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add validation_history/weekly_snapshots.json docs/validation_tracker.html
+          if ! git diff --staged --quiet; then
+            git commit -m "Update weekly validation snapshot & tracker"
+            git pull --rebase
+            git push
+          fi
