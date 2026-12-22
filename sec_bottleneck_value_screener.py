@@ -1052,11 +1052,10 @@ def main() -> None:
         | ((df["inv_spread"].fillna(-99.0) > 0.0) & (df["rev_yoy"] > 0.0))
         | (df["asset_turn_yoy"].fillna(-99.0) > 0.0)
     )
-
     strict_mask = debt_ok_strict & value_ok_strict & pricing_ok & bn_signal_ok & (df["rev_yoy"] > 0.0)
     watch_mask = (~strict_mask) & debt_ok_watch & value_ok_watch & (pricing_ok | bn_signal_ok) & (df["rev_yoy"] > 0.0)
 
-   MAX_PER_SECTOR = 4
+    MAX_PER_SECTOR = 4
 
     def apply_sector_cap(src_df: pd.DataFrame, max_per_sec: int, limit: int) -> pd.DataFrame:
         if src_df.empty or "sector" not in src_df.columns:
@@ -1095,7 +1094,7 @@ def main() -> None:
     print("\n[4/4] 생성 완료!")
     print(f" - CSV  : {OUT_CSV.resolve()}")
     print(f" - HTML : {OUT_HTML.resolve()}")
-    print(f" - 핵심 게이트 통과: {len(passed_df)}종목 | 관찰 후보: {len(watchlist_df)}종목")
+    print(f" - 핵심 게이트 통과: {len(passed_all)}종목 (Top {len(passed_df)} 출력) | 관찰 후보: {len(watch_all)}종목")
 
 
 if __name__ == "__main__":
