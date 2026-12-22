@@ -1056,17 +1056,37 @@ def main() -> None:
     strict_mask = debt_ok_strict & value_ok_strict & pricing_ok & bn_signal_ok & (df["rev_yoy"] > 0.0)
     watch_mask = (~strict_mask) & debt_ok_watch & value_ok_watch & (pricing_ok | bn_signal_ok) & (df["rev_yoy"] > 0.0)
 
-    passed_df = df[strict_mask].sort_values("score", ascending=False).reset_index(drop=True)
-    watchlist_df = df[watch_mask].sort_values("score", ascending=False).reset_index(drop=True)
+   MAX_PER_SECTOR = 4
 
-    passed_df.head(25).to_csv(OUT_CSV, index=False, encoding="utf-8-sig")
+    def apply_sector_cap(src_df: pd.DataFrame, max_per_sec: int, limit: int) -> pd.DataFrame:
+        if src_df.empty or "sector" not in src_df.columns:
+            return src_df.head(limit).reset_index(drop=True)
+        picked = []
+        counts: dict[str, int] = {}
+        for idx, r in src_df.iterrows():
+            sec = str(r.get("sector") or "Unknown")
+            if counts.get(sec, 0) >= max_per_sec:
+                continue
+            counts[sec] = counts.get(sec, 0) + 1
+            picked.append(idx)
+            if len(picked) >= limit:
+                break
+        return src_df.loc[picked].reset_index(drop=True)
+
+    passed_all = df[strict_mask].sort_values("score", ascending=False).reset_index(drop=True)
+    watch_all = df[watch_mask].sort_values("score", ascending=False).reset_index(drop=True)
+
+    passed_df = apply_sector_cap(passed_all, MAX_PER_SECTOR, limit=25)
+    watchlist_df = apply_sector_cap(watch_all, MAX_PER_SECTOR, limit=15)
+
+    passed_df.to_csv(OUT_CSV, index=False, encoding="utf-8-sig")
     now_str = datetime.now(KST).strftime("%Y-%m-%d %H:%M KST")
     stats = {
         "scanned": len(universe),
         "liq_passed": len(liq_df),
         "sec_parsed": len(sec_records),
         "val_matched": len(df),
-        "gate_passed": len(passed_df),
+        "gate_passed": len(passed_all),
     }
 
     OUT_HTML.parent.mkdir(parents=True, exist_ok=True)
