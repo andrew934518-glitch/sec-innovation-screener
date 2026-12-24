@@ -1,0 +1,37 @@
+name: Run Innovation PIT Backtest
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-backtest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Cache backtest data
+        uses: actions/cache@v4
+        with:
+          path: cache_backtest
+          key: innovation-bt-cache-v1
+      - name: Install dependencies
+        run: pip install yfinance pandas numpy requests
+      - name: Run Innovation PIT Backtest
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: python backtest_innovation_pit.py
+      - name: Commit & Push Backtest Report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/innovation_backtest_pit.html innovation_backtest_rebal_log.csv
+          if ! git diff --staged --quiet; then
+            git commit -m "Update Innovation PIT Backtest report"
+            git pull --rebase
+            git push
+          fi
