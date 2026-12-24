@@ -1,10 +1,11 @@
 """
 SEC Innovation Screener — S&P 500 PIT + SEC EDGAR (filed 기준) 10년 간이 백테스트
-- 카드 등록 불필요 / 무료 공개 데이터(fja05680/sp500 + SEC EDGAR XBRL + yfinance)
+- 카드 등록 불필요 / 무료 공개 데이터(hanshof & fja05680 S&P 500 PIT + SEC EDGAR XBRL + yfinance)
 - 선행편향 0%(filed <= 기준일 & 60일 절단 검증), 편입편향 차단(PIT vs Static 비교)
 - 잔여 한계(상폐주 주가 누락)는 대시보드 상단에 실제 PIT 커버리지(%)로 투명 표기
 """
 
+import csv
 import json
 import logging
 import os
@@ -12,6 +13,7 @@ import re
 import sys
 import time
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -55,7 +57,8 @@ OUT_HTML = Path("docs/innovation_backtest_pit.html")
 OUT_CSV = Path("innovation_backtest_rebal_log.csv")
 
 PIT_CSV_URLS = [
-    "https://raw.githubusercontent.com/fja05680/sp500/master/S%26P%20500%20Historical%20Components%20%26%20Changes%20(Updated).csv",
+    "https://raw.githubusercontent.com/hanshof/sp500_constituents/main/sp_500_historical_components.csv",
+    "https://raw.githubusercontent.com/hanshof/sp500_constituents/master/sp_500_historical_components.csv",
     "https://raw.githubusercontent.com/fja05680/sp500/master/S%26P%20500%20Historical%20Components%20%26%20Changes.csv",
 ]
 
@@ -97,7 +100,7 @@ def get_sec_headers() -> dict[str, str]:
     ua = os.getenv("SEC_USER_AGENT", "").strip()
     if not ua or "@" not in ua:
         print(
-            "[설정 필요] .env 또는 환경변수에 SEC_USER_AGENT='QuantScanner your@email.com' 을 설정해 주세요.\n"
+            "[설정 필요] .env 또는 GitHub Secrets에 SEC_USER_AGENT='QuantScanner your@email.com' 을 설정해 주세요.\n"
             "(SEC EDGAR 공식 Fair Access 규칙상 이메일이 포함된 User-Agent가 필수입니다.)"
         )
         sys.exit(1)
@@ -106,7 +109,7 @@ def get_sec_headers() -> dict[str, str]:
 
 def normalize_yf_ticker(raw: str) -> str | None:
     """
-    fja05680/sp500에서 '-YYYYMM' 접미사는 과거 상폐 후 티커가 재사용된 기업.
+    '-YYYYMM' 접미사는 과거 상폐 후 티커가 재사용된 기업.
     티커 재사용 왜곡을 막기 위해 접미사를 벗기지 않고 미매칭(None) 처리한다.
     """
     t = str(raw).strip().upper()
@@ -123,42 +126,91 @@ def parse_ymd(s: str) -> datetime:
     return datetime.strptime(s[:10], "%Y-%m-%d")
 
 
+@lru_cache(maxsize=None)
+def _int_to_ordinal(d: int) -> int:
+    return datetime(d // 10000, (d // 100) % 100, d % 100).toordinal()
+
+
+def _days_between_int(d1: int, d2: int) -> int:
+    return _int_to_ordinal(d2) - _int_to_ordinal(d1)
+
+
 # ---------------------------------------------------------------------------
-# 1. S&P 500 PIT 편입·편출 이력 로드
+# 1. S&P 500 PIT 편입·편출 이력 로드 (다중 소스 + GitHub API 자동 탐색)
 # ---------------------------------------------------------------------------
 def load_sp500_pit() -> tuple[list[tuple[pd.Timestamp, list[str]]], list[str]]:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache_file = CACHE_DIR / "sp500_pit.csv"
+    gh_headers = {"User-Agent": "sec-innovation-screener-backtest"}
 
     use_cache = (
         cache_file.exists()
+        and cache_file.stat().st_size > 10_000
         and (time.time() - cache_file.stat().st_mtime) < 7 * 86400
     )
     if not use_cache:
-        downloaded = False
-        for url in PIT_CSV_URLS:
+        candidate_urls = list(PIT_CSV_URLS)
+
+        # GitHub API로 최신 날짜가 붙은 CSV 파일명도 자동 탐색해 후보에 추가
+        for repo in ("hanshof/sp500_constituents", "fja05680/sp500"):
             try:
-                r = requests.get(url, timeout=25)
-                if r.ok and len(r.text) > 10_000:
+                api_r = requests.get(
+                    f"https://api.github.com/repos/{repo}/contents",
+                    headers={**gh_headers, "Accept": "application/vnd.github.v3+json"},
+                    timeout=15,
+                )
+                if api_r.ok:
+                    found = []
+                    for item in api_r.json():
+                        fname = str(item.get("name", ""))
+                        dl = item.get("download_url")
+                        if dl and fname.lower().endswith(".csv") and "historical" in fname.lower():
+                            found.append((fname, dl))
+                    # 파일명 역순(최신 날짜 우선)으로 추가
+                    for _, dl in sorted(found, reverse=True):
+                        if dl not in candidate_urls:
+                            candidate_urls.append(dl)
+            except Exception as exc:
+                print(f"[PIT WARN] GitHub API 탐색 실패({repo}): {exc}")
+
+        downloaded = False
+        for url in candidate_urls:
+            try:
+                r = requests.get(url, headers=gh_headers, timeout=30)
+                if r.ok and len(r.text) > 10_000 and "," in r.text[:300]:
                     cache_file.write_text(r.text, encoding="utf-8")
                     downloaded = True
-                    print(f"[PIT] S&P 500 이력 다운로드 완료: {url.split('/')[-1]}")
+                    print(f"[PIT] S&P 500 이력 다운로드 완료: {url.split('/')[-1]} ({len(r.text):,} bytes)")
                     break
+                else:
+                    print(f"[PIT WARN] HTTP {r.status_code} ({len(r.text)} bytes): {url}")
             except Exception as exc:
-                print(f"[PIT WARN] {url} 실패: {exc}")
+                print(f"[PIT WARN] {url} 요청 예외: {exc}")
+
         if not downloaded and not cache_file.exists():
             raise RuntimeError("S&P 500 PIT CSV 다운로드에 실패했습니다.")
 
-    df = pd.read_csv(cache_file)
-    date_col = df.columns[0]
-    tick_col = df.columns[1]
-    df[date_col] = pd.to_datetime(df[date_col])
-    df = df.sort_values(date_col)
-
+    # 2열 quoted 문자열 포맷과 다중열 포맷 모두 지원하는 범용 파서
     snapshots: list[tuple[pd.Timestamp, list[str]]] = []
-    for _, row in df.iterrows():
-        raw_list = [x.strip().upper() for x in str(row[tick_col]).split(",") if x.strip()]
-        snapshots.append((row[date_col], raw_list))
+    with cache_file.open("r", encoding="utf-8", errors="ignore", newline="") as f:
+        reader = csv.reader(f)
+        for row in reader:
+            if len(row) < 2:
+                continue
+            dt = pd.to_datetime(row[0].strip(), errors="coerce")
+            if pd.isna(dt):
+                continue
+            if len(row) == 2:
+                raw_list = [x.strip().upper() for x in row[1].replace('"', "").split(",") if x.strip()]
+            else:
+                raw_list = [x.strip().upper() for x in row[1:] if x.strip()]
+            if raw_list:
+                snapshots.append((pd.Timestamp(dt).normalize(), raw_list))
+
+    if not snapshots:
+        raise RuntimeError("S&P 500 PIT CSV에서 유효한 스냅샷을 파싱하지 못했습니다.")
+
+    snapshots.sort(key=lambda x: x[0])
 
     # 백테스트 기간(2016-01-01 이후)에 한 번이라도 등장한 모든 유효 티커 수집
     cutoff_ts = pd.Timestamp("2016-01-01")
@@ -170,7 +222,6 @@ def load_sp500_pit() -> tuple[list[tuple[pd.Timestamp, list[str]]], list[str]]:
                 if nt:
                     all_yf_tickers.add(nt)
 
-    # 2016-01-01 직전 최신 스냅샷도 포함
     prior = [s for s in snapshots if s[0] < cutoff_ts]
     if prior:
         for m in prior[-1][1]:
@@ -178,7 +229,11 @@ def load_sp500_pit() -> tuple[list[tuple[pd.Timestamp, list[str]]], list[str]]:
             if nt:
                 all_yf_tickers.add(nt)
 
-    print(f"[PIT] 스냅샷 {len(snapshots)}건 로드 | 2016년 이후 조회 대상 고유 티커 {len(all_yf_tickers)}개")
+    print(
+        f"[PIT] 스냅샷 {len(snapshots)}건 로드 "
+        f"({snapshots[0][0].date()}~{snapshots[-1][0].date()}) | "
+        f"2016년 이후 조회 대상 고유 티커 {len(all_yf_tickers)}개"
+    )
     return snapshots, sorted(all_yf_tickers)
 
 
@@ -266,7 +321,6 @@ def fetch_price_panels(tickers: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
     stock_cols = [c for c in close_df.columns if c not in benchmarks]
     close_df[stock_cols] = close_df[stock_cols].ffill(limit=2)
 
-    # 유효 데이터가 아예 없는 열 제거
     valid_cols = [c for c in close_df.columns if close_df[c].notna().sum() >= 60]
     close_df = close_df[valid_cols].copy()
     vol_df = vol_df[valid_cols].copy()
@@ -335,7 +389,6 @@ def extract_compact_facts(facts_json: dict) -> dict[str, list[list]]:
                     dur = (dt_e - dt_s).days
                 except Exception:
                     continue
-                # 단독 분기(70~115d), 반기(160~205d), 3분기누적(250~295d), 연간(330~400d)만 유지
                 if not (
                     (70 <= dur <= 115)
                     or (160 <= dur <= 205)
@@ -351,7 +404,6 @@ def extract_compact_facts(facts_json: dict) -> dict[str, list[list]]:
                     seen_priority[key] = prio
                     records.append([s_int, e_int, f_int, dur, float(val), prio])
 
-        # 동일 (start, end, filed) 중복 시 우선순위 높은 태그만 남김
         dedup: dict[tuple[int, int, int], list] = {}
         for rec in records:
             key = (rec[0], rec[1], rec[2])
@@ -411,17 +463,9 @@ def fetch_sec_pit_database(tickers: list[str], headers: dict[str, str]) -> dict[
 # ---------------------------------------------------------------------------
 # 4. 엄격 Point-in-Time(filed <= as_of) 단독 분기 복원 및 펀더멘털 산출
 # ---------------------------------------------------------------------------
-def _days_between_int(d1: int, d2: int) -> int:
-    dt1 = datetime(d1 // 10000, (d1 // 100) % 100, d1 % 100)
-    dt2 = datetime(d2 // 10000, (d2 // 100) % 100, d2 % 100)
-    return (dt2 - dt1).days
-
-
 def build_pit_quarters(records: list[list], as_of_int: int) -> dict[int, float]:
     """
     filed <= as_of_int 인 레코드만 사용해 {period_end_int: standalone_quarter_val} 복원.
-    - 같은 (start, end)에 여러 공시가 있으면 as_of_int 이전 최신 filed 사용 (사후 정정 차단)
-    - 단독 분기가 없는 Q2/Q3/Q4는 같은 회계연도 시작일(start)의 YTD/연간 차감으로 복원
     """
     if not records:
         return {}
@@ -439,7 +483,6 @@ def build_pit_quarters(records: list[list], as_of_int: int) -> dict[int, float]:
         return {}
 
     q_direct: dict[int, float] = {}
-    # start_int 별 누적 버킷: 1=3M, 2=6M, 3=9M, 4=12M
     by_start: dict[int, dict[int, tuple[int, float]]] = {}
 
     for (s_int, e_int), (_, dur, val) in latest_by_span.items():
@@ -472,7 +515,6 @@ def build_pit_quarters(records: list[list], as_of_int: int) -> dict[int, float]:
 
 
 def find_yoy_match(quarters: dict[int, float], target_end: int) -> float | None:
-    """target_end 기준 정확히 1년 전(340~390일 이전) 분기 값 탐색."""
     best_e = None
     best_diff = 999
     for e_int in quarters:
@@ -491,9 +533,6 @@ def compute_pit_fundamentals(
     sec_entry: dict[str, list[list]],
     as_of_int: int,
 ) -> dict[str, float | bool] | None:
-    """
-    기준일 as_of_int 시점 공시 완료(filed <= as_of_int) 재무로 혁신 스캐너 핵심 지표 계산.
-    """
     if not sec_entry:
         return None
 
@@ -505,7 +544,6 @@ def compute_pit_fundamentals(
     q0 = sorted_ends[-1]
     q1 = sorted_ends[-2]
 
-    # 공시 데이터 신선도 체크 (회계 종료일이 기준일보다 220일 이상 오래됐으면 제외)
     if _days_between_int(q0, as_of_int) > 220:
         return None
 
@@ -520,7 +558,6 @@ def compute_pit_fundamentals(
     rev_yoy_prev = rev1 / rev1_yoy_base - 1.0
     rev_accel = rev_yoy - rev_yoy_prev
 
-    # 최근 4분기 TTM 매출
     last4 = sorted_ends[-4:]
     if _days_between_int(last4[0], last4[-1]) > 320:
         return None
@@ -528,7 +565,6 @@ def compute_pit_fundamentals(
     if ttm_rev <= 0:
         return None
 
-    # 매출총이익률(GPM) YoY 개선폭 (GrossProfit 누락 시 Rev - COR 복원)
     gp_q = build_pit_quarters(sec_entry.get("gp", []), as_of_int)
     if q0 not in gp_q:
         cor_q = build_pit_quarters(sec_entry.get("cor", []), as_of_int)
@@ -542,7 +578,6 @@ def compute_pit_fundamentals(
         if gp_base is not None:
             gpm_chg = (gp_q[q0] / rev0) - (gp_base / rev0_yoy_base)
 
-    # 영업이익률(OPM) YoY 개선폭
     op_q = build_pit_quarters(sec_entry.get("opinc", []), as_of_int)
     opm_chg = np.nan
     if q0 in op_q and rev0 > 0:
@@ -564,7 +599,6 @@ def compute_pit_fundamentals(
     if margin_score_val <= -8.0:
         margin_score_val = 0.0
 
-    # TTM OCF & FCF (Rule of 40)
     ocf_q = build_pit_quarters(sec_entry.get("ocf", []), as_of_int)
     ocf_ends = sorted(e for e in ocf_q if e <= q0)
     if len(ocf_ends) < 4:
@@ -627,7 +661,6 @@ def scan_candidates_at(
     ind: dict[str, pd.DataFrame],
     sec_db: dict[str, dict[str, list[list]]],
 ) -> pd.DataFrame:
-    """기준일 as_of_ts(idx_i)에서 게이트 통과 종목 선별 및 복합 점수 순위 산출."""
     as_of_int = int(as_of_ts.strftime("%Y%m%d"))
     c_row = close_df.iloc[idx_i]
     s200_row = ind["sma200"].iloc[idx_i]
@@ -672,7 +705,6 @@ def scan_candidates_at(
         return pd.DataFrame(columns=["ticker", "score"])
 
     cdf = pd.DataFrame(rows)
-    # 단면 백분위 랭크 결합 (이상치에 강건, 완전 인과)
     for col in ("rev_yoy", "rev_accel", "margin_best", "rule_of_40", "mom", "near_h"):
         cdf[f"r_{col}"] = cdf[col].rank(pct=True)
 
@@ -696,10 +728,6 @@ def run_rebalance_strategy(
     cost_bps: float = COST_BPS,
     rebal_indices: list[int] | None = None,
 ) -> dict:
-    """
-    전략 A: 월간 리밸런싱 Top 10 (Buffer 20, 빈 슬롯은 SHY 자동 대피).
-    use_pit=False로 돌리면 Static(현재 S&P 500 고정) 대조군 생성.
-    """
     idx = close_df.index
     n = len(idx)
     if rebal_indices is None:
@@ -708,6 +736,8 @@ def run_rebalance_strategy(
             i for i in range(252, n - 2)
             if idx[i] >= start_ts and idx[i].month != idx[i + 1].month
         ]
+    if not rebal_indices:
+        raise RuntimeError("유효한 월말 리밸런싱 시점이 없습니다.")
 
     static_members_yf = sorted({
         nt for m in snapshots[-1][1]
@@ -741,7 +771,6 @@ def run_rebalance_strategy(
         buf_set = set(ranked_tickers[:BUFFER_RANK])
         univ_set = set(univ_yf)
 
-        # 기존 보유 중 유니버스 유지 + 20위 이내 종목 우선 유지
         kept = [s for s in held_list if s in buf_set and s in univ_set][:MAX_SLOTS]
         new_picks = list(kept)
         for s in ranked_tickers:
@@ -768,7 +797,6 @@ def run_rebalance_strategy(
             "equity_pct": round((1.0 - cash_w) * 100.0, 1),
         })
 
-    # 일간 시뮬레이션 (익거래일 t+1 종가 체결)
     ret_df = close_df.pct_change(fill_method=None).replace([np.inf, -np.inf], np.nan).fillna(0.0)
     net_rets = np.zeros(n, dtype=float)
     one_way_to = np.zeros(n, dtype=float)
@@ -817,14 +845,6 @@ def run_let_winners_run_strategy(
     use_spy_brake: bool = False,
     cost_bps: float = COST_BPS,
 ) -> dict:
-    """
-    전략 B / C: 노션 원안 (Let Winners Run)
-    - 매월 말 신규 진입 스캔(최대 10종목, 빈 슬롯에 각 10% 투입, 남으면 SHY)
-    - 승자는 개별 상한(20%)까지 깎지 않고 보유 유지 (상한 초과분만 20%로 트림)
-    - 청산 조건(익거래일 체결):
-      1) 일간: 매수 후 고점 대비 -22% 트레일링 스톱 또는 200일선 종가 이탈
-      2) 월말: 분기 실적 매출 가속 음전환 + GPM/OPM 동반 하락, 또는 S&P 500 지수 퇴출
-    """
     idx = close_df.index
     n = len(idx)
     start_ts = pd.Timestamp(START_DATE)
@@ -845,7 +865,6 @@ def run_let_winners_run_strategy(
     pending_new_entries: list[str] = []
 
     for t in range(1, n):
-        # 1) 당일 수익률 반영 & 비중 드리프트
         gross_r = 0.0
         next_w: dict[str, float] = {}
         for sym, wt in cur_w.items():
@@ -856,7 +875,6 @@ def run_let_winners_run_strategy(
         if tot > 0:
             cur_w = {k: v / tot for k, v in next_w.items() if v > 1e-9}
 
-        # 보유 종목 고점 업데이트
         for sym in list(cur_w.keys()):
             if sym == SAFE_ASSET:
                 continue
@@ -866,7 +884,6 @@ def run_let_winners_run_strategy(
 
         eq_exp[t] = 1.0 - cur_w.get(SAFE_ASSET, 0.0)
 
-        # 2) 전일 예약된 주문(익거래일 t 체결) 집행
         cost = 0.0
         if pending_target is not None:
             keys = set(cur_w.keys()) | set(pending_target.keys())
@@ -889,11 +906,9 @@ def run_let_winners_run_strategy(
         if t < first_rebal or t >= n - 1:
             continue
 
-        # 3) 장 마감 후 시그널 점검 → 다음 거래일(t+1) 주문 예약
         held_stocks = [s for s in cur_w if s != SAFE_ASSET]
         to_sell: set[str] = set()
 
-        # 3-a) 일간 기술적 청산 (-22% 트레일링 스톱 또는 200일선 이탈)
         for s in held_stocks:
             p_now = close_df[s].iloc[t]
             s200 = ind["sma200"][s].iloc[t]
@@ -922,7 +937,6 @@ def run_let_winners_run_strategy(
             ]
             univ_set = set(univ_yf)
 
-            # 3-b) 월말 펀더멘털 훼손 또는 지수 퇴출 청산
             for s in held_stocks:
                 if s in to_sell:
                     continue
@@ -933,12 +947,10 @@ def run_let_winners_run_strategy(
                 if f is not None and f["rev_accel"] < 0.0 and f["margin_both_down"]:
                     to_sell.add(s)
 
-        # 매도 반영 (매도 대금은 SHY로 이동)
         for s in to_sell:
             sold_w = tgt_w.pop(s, 0.0)
             tgt_w[SAFE_ASSET] = tgt_w.get(SAFE_ASSET, 0.0) + sold_w
 
-        # 승자 개별 상한(20%) 초과분 트림 (월말에만 적용해 회전율 절제)
         if is_rebal:
             for s in list(tgt_w.keys()):
                 if s != SAFE_ASSET and tgt_w[s] > WINNER_CAP:
@@ -946,7 +958,6 @@ def run_let_winners_run_strategy(
                     tgt_w[s] = WINNER_CAP
                     tgt_w[SAFE_ASSET] = tgt_w.get(SAFE_ASSET, 0.0) + excess
 
-            # 하락장 브레이크 체크 (옵션)
             spy_ok = True
             if use_spy_brake:
                 spy_px = close_df["SPY"].iloc[t]
@@ -974,7 +985,6 @@ def run_let_winners_run_strategy(
                 else:
                     tgt_w.pop(SAFE_ASSET, None)
 
-        # 변경 사항이 있을 때만 익거래일 주문 예약
         if to_sell or new_entries or is_rebal:
             tot_tgt = sum(tgt_w.values())
             if tot_tgt > 0:
@@ -1248,16 +1258,13 @@ def main() -> None:
     m_spy = calc_metrics(r_spy)
     m_qqq = calc_metrics(r_qqq)
 
-    # 리밸런싱 로그 CSV 저장
     pd.DataFrame(res_a["rebal_logs"]).to_csv(OUT_CSV, index=False, encoding="utf-8-sig")
 
-    # 커버리지 요약
     covs = [x[1] for x in res_a["coverage_log"]]
     cov_first, cov_last, cov_avg = covs[0], covs[-1], float(np.mean(covs))
     avg_passed = float(np.mean([x[2] for x in res_a["coverage_log"]]))
     bubble_pp = m_st["cagr"] - m_a["cagr"]
 
-    # 배지 HTML
     la_cls = "ok" if la["passed"] else "danger"
     badges = "".join([
         f"<span class='pill {la_cls}'>선행편향(filed+가격): {la['detail']}</span>",
