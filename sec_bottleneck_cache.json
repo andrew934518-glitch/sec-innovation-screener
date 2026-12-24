@@ -28896,6 +28896,279 @@
         "inv_spread": 1.0,
         "asset_turn_yoy": -7.6
       }
+    },
+    "STX": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "q_end": "2026-10-02",
+        "filed": "2026-10-29",
+        "ttm_rev_b": 13.8,
+        "rev_yoy": 61.0,
+        "rev_accel": 12.5,
+        "gpm": 57.3,
+        "gpm_delta": 17.9,
+        "gpm_vs_hist": 23.1,
+        "opm": 48.8,
+        "opm_delta": 22.4,
+        "ttm_ocf_m": 4832.0,
+        "fcf_margin": 30.1,
+        "capex_ratio_delta": 1.7,
+        "cl_yoy": null,
+        "cl_vs_rev": null,
+        "inv_yoy": 13.6,
+        "inv_spread": 47.4,
+        "asset_turn_yoy": 12.6
+      }
+    },
+    "CMI": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-11-05",
+        "ttm_rev_b": 35.61,
+        "rev_yoy": 13.5,
+        "rev_accel": 4.1,
+        "gpm": 27.7,
+        "gpm_delta": 2.1,
+        "gpm_vs_hist": 1.5,
+        "opm": 15.3,
+        "opm_delta": 5.1,
+        "ttm_ocf_m": 4518.0,
+        "fcf_margin": 9.8,
+        "capex_ratio_delta": null,
+        "cl_yoy": 5.6,
+        "cl_vs_rev": -7.9,
+        "inv_yoy": 8.9,
+        "inv_spread": 4.6,
+        "asset_turn_yoy": null
+      }
+    },
+    "BE": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-10-22",
+        "ttm_rev_b": 3.81,
+        "rev_yoy": 139.8,
+        "rev_accel": -27.9,
+        "gpm": 33.9,
+        "gpm_delta": 4.3,
+        "gpm_vs_hist": 8.4,
+        "opm": 18.3,
+        "opm_delta": 16.8,
+        "ttm_ocf_m": 691.0,
+        "fcf_margin": 11.5,
+        "capex_ratio_delta": 4.2,
+        "cl_yoy": 73.3,
+        "cl_vs_rev": -66.5,
+        "inv_yoy": 31.6,
+        "inv_spread": 108.2,
+        "asset_turn_yoy": null
+      }
+    },
+    "FIX": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-10-22",
+        "ttm_rev_b": 5.27,
+        "rev_yoy": 53.7,
+        "rev_accel": 3.4,
+        "gpm": 24.8,
+        "gpm_delta": 0.0,
+        "gpm_vs_hist": 2.4,
+        "opm": 16.6,
+        "opm_delta": 1.1,
+        "ttm_ocf_m": 3006.9,
+        "fcf_margin": 46.3,
+        "capex_ratio_delta": 9.2,
+        "cl_yoy": 123.3,
+        "cl_vs_rev": 69.6,
+        "inv_yoy": 53.4,
+        "inv_spread": 0.3,
+        "asset_turn_yoy": -75.2
+      }
+    },
+    "ON": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "q_end": "2026-10-02",
+        "filed": "2026-11-02",
+        "ttm_rev_b": 6.37,
+        "rev_yoy": 11.1,
+        "rev_accel": 1.9,
+        "gpm": 41.4,
+        "gpm_delta": 3.5,
+        "gpm_vs_hist": 1.0,
+        "opm": 22.0,
+        "opm_delta": 4.9,
+        "ttm_ocf_m": 1769.7,
+        "fcf_margin": 25.4,
+        "capex_ratio_delta": -4.5,
+        "cl_yoy": -43.7,
+        "cl_vs_rev": -54.8,
+        "inv_yoy": 1.1,
+        "inv_spread": 10.0,
+        "asset_turn_yoy": 29.4
+      }
+    },
+    "QNT": {
+      "cached_at": "2026-12-24",
+      "data": null
+    },
+    "MP": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-11-06",
+        "ttm_rev_b": 0.4,
+        "rev_yoy": 175.7,
+        "rev_accel": 86.7,
+        "gpm": null,
+        "gpm_delta": null,
+        "gpm_vs_hist": null,
+        "opm": -14.9,
+        "opm_delta": 110.2,
+        "ttm_ocf_m": -54.6,
+        "fcf_margin": -134.5,
+        "capex_ratio_delta": 55.7,
+        "cl_yoy": -60.7,
+        "cl_vs_rev": -236.4,
+        "inv_yoy": 22.0,
+        "inv_spread": 153.7,
+        "asset_turn_yoy": 27.5
+      }
+    },
+    "GIL": {
+      "cached_at": "2026-12-24",
+      "data": null
+    },
+    "LFTO": {
+      "cached_at": "2026-12-24",
+      "data": null
+    },
+    "MNDY": {
+      "cached_at": "2026-12-24",
+      "data": null
+    },
+    "ALMR": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-11-04",
+        "ttm_rev_b": 0.11,
+        "rev_yoy": 68.5,
+        "rev_accel": -13.6,
+        "gpm": 61.5,
+        "gpm_delta": 1.8,
+        "gpm_vs_hist": 6.1,
+        "opm": -45.1,
+        "opm_delta": -5.5,
+        "ttm_ocf_m": -60.5,
+        "fcf_margin": -61.0,
+        "capex_ratio_delta": null,
+        "cl_yoy": null,
+        "cl_vs_rev": null,
+        "inv_yoy": null,
+        "inv_spread": null,
+        "asset_turn_yoy": null
+      }
+    },
+    "NTST": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-10-21",
+        "ttm_rev_b": 0.24,
+        "rev_yoy": 37.2,
+        "rev_accel": 10.2,
+        "gpm": null,
+        "gpm_delta": null,
+        "gpm_vs_hist": null,
+        "opm": null,
+        "opm_delta": null,
+        "ttm_ocf_m": 133.6,
+        "fcf_margin": 56.4,
+        "capex_ratio_delta": null,
+        "cl_yoy": null,
+        "cl_vs_rev": null,
+        "inv_yoy": null,
+        "inv_spread": null,
+        "asset_turn_yoy": null
+      }
+    },
+    "HRMY": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-11-04",
+        "ttm_rev_b": 0.99,
+        "rev_yoy": 12.3,
+        "rev_accel": -18.0,
+        "gpm": 70.0,
+        "gpm_delta": -5.1,
+        "gpm_vs_hist": -7.8,
+        "opm": 20.2,
+        "opm_delta": -7.2,
+        "ttm_ocf_m": 323.0,
+        "fcf_margin": 32.7,
+        "capex_ratio_delta": null,
+        "cl_yoy": null,
+        "cl_vs_rev": null,
+        "inv_yoy": null,
+        "inv_spread": null,
+        "asset_turn_yoy": null
+      }
+    },
+    "SONO": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "q_end": "2026-10-03",
+        "filed": "2026-11-18",
+        "ttm_rev_b": 1.55,
+        "rev_yoy": 19.6,
+        "rev_accel": 10.8,
+        "gpm": 46.1,
+        "gpm_delta": 2.4,
+        "gpm_vs_hist": 1.3,
+        "opm": -3.1,
+        "opm_delta": 8.8,
+        "ttm_ocf_m": 144.7,
+        "fcf_margin": 7.9,
+        "capex_ratio_delta": -0.6,
+        "cl_yoy": 0.7,
+        "cl_vs_rev": -19.0,
+        "inv_yoy": 59.6,
+        "inv_spread": -40.0,
+        "asset_turn_yoy": 40.6
+      }
+    },
+    "DMRA": {
+      "cached_at": "2026-12-24",
+      "data": null
+    },
+    "DNOW": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-11-05",
+        "ttm_rev_b": 4.79,
+        "rev_yoy": 110.9,
+        "rev_accel": 2.8,
+        "gpm": 19.8,
+        "gpm_delta": -2.7,
+        "gpm_vs_hist": 1.8,
+        "opm": 2.5,
+        "opm_delta": -2.4,
+        "ttm_ocf_m": 241.0,
+        "fcf_margin": 4.2,
+        "capex_ratio_delta": 0.1,
+        "cl_yoy": 168.2,
+        "cl_vs_rev": 57.3,
+        "inv_yoy": 162.1,
+        "inv_spread": -51.2,
+        "asset_turn_yoy": 15.9
+      }
     }
   },
   "yf": {
@@ -43729,6 +44002,118 @@
         "fcf": -27038376.0,
         "total_debt": 273555008.0,
         "total_cash": 34074000.0
+      }
+    },
+    "STX": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "sector": "",
+        "industry": "",
+        "same_ccy": false,
+        "ref_price": 606.11,
+        "market_cap": null,
+        "enterprise_value": null,
+        "ev_ebitda_ref": null,
+        "ebitda": null,
+        "fcf": null,
+        "total_debt": null,
+        "total_cash": null
+      }
+    },
+    "CMI": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "sector": "",
+        "industry": "",
+        "same_ccy": false,
+        "ref_price": 452.29,
+        "market_cap": null,
+        "enterprise_value": null,
+        "ev_ebitda_ref": null,
+        "ebitda": null,
+        "fcf": null,
+        "total_debt": null,
+        "total_cash": null
+      }
+    },
+    "BE": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "sector": "",
+        "industry": "",
+        "same_ccy": false,
+        "ref_price": 207.01,
+        "market_cap": null,
+        "enterprise_value": null,
+        "ev_ebitda_ref": null,
+        "ebitda": null,
+        "fcf": null,
+        "total_debt": null,
+        "total_cash": null
+      }
+    },
+    "FIX": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "sector": "",
+        "industry": "",
+        "same_ccy": false,
+        "ref_price": 1207.88,
+        "market_cap": null,
+        "enterprise_value": null,
+        "ev_ebitda_ref": null,
+        "ebitda": null,
+        "fcf": null,
+        "total_debt": null,
+        "total_cash": null
+      }
+    },
+    "ON": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "sector": "",
+        "industry": "",
+        "same_ccy": false,
+        "ref_price": 69.32,
+        "market_cap": null,
+        "enterprise_value": null,
+        "ev_ebitda_ref": null,
+        "ebitda": null,
+        "fcf": null,
+        "total_debt": null,
+        "total_cash": null
+      }
+    },
+    "SONO": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "sector": "",
+        "industry": "",
+        "same_ccy": false,
+        "ref_price": 20.57,
+        "market_cap": null,
+        "enterprise_value": null,
+        "ev_ebitda_ref": null,
+        "ebitda": null,
+        "fcf": null,
+        "total_debt": null,
+        "total_cash": null
+      }
+    },
+    "DNOW": {
+      "cached_at": "2026-12-24",
+      "data": {
+        "sector": "",
+        "industry": "",
+        "same_ccy": false,
+        "ref_price": 13.21,
+        "market_cap": null,
+        "enterprise_value": null,
+        "ev_ebitda_ref": null,
+        "ebitda": null,
+        "fcf": null,
+        "total_debt": null,
+        "total_cash": null
       }
     }
   }
