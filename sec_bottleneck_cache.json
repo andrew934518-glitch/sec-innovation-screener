@@ -29169,6 +29169,60 @@
         "inv_spread": -51.2,
         "asset_turn_yoy": 15.9
       }
+    },
+    "CCJ": {
+      "cached_at": "2026-12-25",
+      "data": null
+    },
+    "SOFI": {
+      "cached_at": "2026-12-25",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-11-05",
+        "ttm_rev_b": 0.62,
+        "rev_yoy": 4.2,
+        "rev_accel": 3.1,
+        "gpm": null,
+        "gpm_delta": null,
+        "gpm_vs_hist": null,
+        "opm": null,
+        "opm_delta": null,
+        "ttm_ocf_m": -10208.8,
+        "fcf_margin": -1692.6,
+        "capex_ratio_delta": 0.0,
+        "cl_yoy": -17.8,
+        "cl_vs_rev": -22.1,
+        "inv_yoy": null,
+        "inv_spread": null,
+        "asset_turn_yoy": null
+      }
+    },
+    "PEGA": {
+      "cached_at": "2026-12-25",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-10-20",
+        "ttm_rev_b": 1.75,
+        "rev_yoy": 3.1,
+        "rev_accel": -6.3,
+        "gpm": 73.6,
+        "gpm_delta": 1.4,
+        "gpm_vs_hist": -1.2,
+        "opm": 3.8,
+        "opm_delta": -0.0,
+        "ttm_ocf_m": 462.7,
+        "fcf_margin": 25.3,
+        "capex_ratio_delta": 0.5,
+        "cl_yoy": 6.1,
+        "cl_vs_rev": 3.0,
+        "inv_yoy": null,
+        "inv_spread": null,
+        "asset_turn_yoy": -17.3
+      }
+    },
+    "BIRK": {
+      "cached_at": "2026-12-25",
+      "data": null
     }
   },
   "yf": {
@@ -44114,6 +44168,22 @@
         "fcf": null,
         "total_debt": null,
         "total_cash": null
+      }
+    },
+    "PEGA": {
+      "cached_at": "2026-12-25",
+      "data": {
+        "sector": "Technology",
+        "industry": "Software - Application",
+        "same_ccy": true,
+        "ref_price": 28.26,
+        "market_cap": 4625132032.0,
+        "enterprise_value": 4384445952.0,
+        "ev_ebitda_ref": 19.189,
+        "ebitda": 228482000.0,
+        "fcf": 498074496.0,
+        "total_debt": 69025000.0,
+        "total_cash": 309711008.0
       }
     }
   }
