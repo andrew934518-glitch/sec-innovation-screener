@@ -213,10 +213,14 @@ def reconstruct_ticker_panel(sym: str, shares_df: pd.DataFrame) -> pd.DataFrame 
         }
     ).sort_values("date")
 
-    # 공시일(filed <= date) 기준 가장 최근 발행주식수 매핑 (선행편향 0%)
+# 공시일(filed <= date) 기준 가장 최근 발행주식수 매핑 (선행편향 0%)
+    df["date"] = pd.to_datetime(df["date"]).astype("datetime64[ns]")
+    s_df = shares_df.rename(columns={"filed": "date"}).copy()
+    s_df["date"] = pd.to_datetime(s_df["date"]).astype("datetime64[ns]")
+
     merged = pd.merge_asof(
         df,
-        shares_df.rename(columns={"filed": "date"}),
+        s_df,
         on="date",
         direction="backward",
     )
