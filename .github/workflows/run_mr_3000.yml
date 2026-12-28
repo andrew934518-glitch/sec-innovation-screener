@@ -1,0 +1,49 @@
+name: Run MR 3000-Stock Backtest
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-mr-3000:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore legacy 600 SEC cache
+        uses: actions/cache/restore@v4
+        with:
+          path: cache_mcap_bt
+          key: ma-cross-mcap-cache-v1
+          restore-keys: ma-cross-mcap-cache-
+      - name: Restore legacy 1200 SEC cache
+        uses: actions/cache/restore@v4
+        with:
+          path: cache_mcap_holdout
+          key: ma-cross-holdout-cache-v1
+          restore-keys: ma-cross-holdout-cache-
+      - name: Cache 3000 SEC shares
+        uses: actions/cache@v4
+        with:
+          path: cache_mcap_3000
+          key: ma-mr-3000-cache-v1
+      - name: Install dependencies
+        run: pip install yfinance pandas numpy requests python-dotenv
+      - name: Run 3000-Stock Mean Reversion Backtest
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: python -u backtest_mr_3000.py
+      - name: Commit & Push Report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/ma_mr_3000_backtest.html ma_mr_3000_summary.csv
+          if ! git diff --staged --quiet; then
+            git commit -m "Update 3000-stock Mean Reversion backtest report"
+            git pull --rebase
+            git push
+          fi
