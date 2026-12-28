@@ -1,0 +1,37 @@
+name: Run MA Cross Holdout Validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-holdout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Cache Holdout SEC shares
+        uses: actions/cache@v4
+        with:
+          path: cache_mcap_holdout
+          key: ma-cross-holdout-cache-v1
+      - name: Install dependencies
+        run: pip install yfinance pandas numpy requests python-dotenv
+      - name: Run Holdout Validation
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: python backtest_ma_cross_holdout.py
+      - name: Commit & Push Report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/ma_cross_holdout_report.html ma_cross_holdout_summary.csv
+          if ! git diff --staged --quiet; then
+            git commit -m "Update MA Cross Holdout validation report"
+            git pull --rebase
+            git push
+          fi
