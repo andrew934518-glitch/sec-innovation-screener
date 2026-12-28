@@ -471,7 +471,12 @@ def calc_stats(sub: pd.DataFrame, h: int) -> dict:
     }
 
 
-def slice_by_hypothesis(ev_df: pd.DataFrame, hyp: dict, vol_override: float | None = None, ignore_filters: bool = False) -> pd.DataFrame:
+def slice_by_hypothesis(
+    ev_df: pd.DataFrame,
+    hyp: dict,
+    vol_override: float | None = None,
+    ignore_filters: bool = False,
+) -> pd.DataFrame:
     d = ev_df[ev_df["pair"] == hyp["pair"]]
     if hyp["scope"] == "all1b":
         d = d[d["mcap_b"] >= 1.0]
@@ -489,6 +494,14 @@ def slice_by_hypothesis(ev_df: pd.DataFrame, hyp: dict, vol_override: float | No
     return d
 
 
+def fmt_pct(v) -> str:
+    return f"{v:+.2f}%" if pd.notna(v) else "-"
+
+
+def fmt_t(v) -> str:
+    return f"{v:+.2f}" if pd.notna(v) else "-"
+
+
 def build_report(ev_df: pd.DataFrame, valid_tickers: int, overlap: int) -> None:
     print("[3/4] 사전 등록 5개 가설 채점 및 강건성 검증 리포트 생성 중...")
     summary_rows = []
@@ -499,7 +512,16 @@ def build_report(ev_df: pd.DataFrame, valid_tickers: int, overlap: int) -> None:
     for hyp in HYPOTHESES:
         sub = slice_by_hypothesis(ev_df, hyp)
         st = calc_stats(sub, hyp["h"])
-        summary_rows.append({"section": "main", "id": hyp["id"], "pair": hyp["pair"], "scope": hyp["scope_lbl"], "cond": hyp["cond_lbl"], **st})
+        summary_rows.append(
+            {
+                "section": "main",
+                "id": hyp["id"],
+                "pair": hyp["pair"],
+                "scope": hyp["scope_lbl"],
+                "cond": hyp["cond_lbl"],
+                **st,
+            }
+        )
         if st["passed"]:
             pass_ids.append(hyp["id"])
 
@@ -508,19 +530,24 @@ def build_report(ev_df: pd.DataFrame, valid_tickers: int, overlap: int) -> None:
             h_rows_html.append(
                 f"<tr><td><b>{hyp['id']}</b> <span class='sub'>({hyp['v2_tag']})</span></td>"
                 f"<td><b>{hyp['pair']}</b> ({hyp['h']}D)</td><td>{hyp['scope_lbl']}</td><td>{hyp['cond_lbl']}</td>"
-                f"<td class='sub'>{hyp['v2_ref']}</td><td>{st['n']}</td><td colspan='5' class='sub'>표본 부족(&lt;20)</td><td>{verdict}</td></tr>"
+                f"<td class='sub'>{hyp['v2_ref']}</td><td>{st['n']}</td>"
+                f"<td colspan='5' class='sub'>표본 부족(&lt;20)</td><td>{verdict}</td></tr>"
             )
             continue
 
         alp_cls = "pos" if st["net_alpha"] > 0 else "neg"
-        t_cls = "pos" if (pd.notna(st["t_stat"]) and st["t_stat"] >= 1.8) else ("neg" if (pd.notna(st["t_stat"]) and st["t_stat"] <= -1.8) else "")
+        t_cls = (
+            "pos"
+            if (pd.notna(st["t_stat"]) and st["t_stat"] >= 1.8)
+            else ("neg" if (pd.notna(st["t_stat"]) and st["t_stat"] <= -1.8) else "")
+        )
         h_rows_html.append(
             f"<tr><td><b>{hyp['id']}</b> <span class='sub'>({hyp['v2_tag']})</span></td>"
             f"<td><b>{hyp['pair']}</b> ({hyp['h']}D)</td><td>{hyp['scope_lbl']}</td><td>{hyp['cond_lbl']}</td>"
             f"<td class='sub'>{hyp['v2_ref']}</td><td>{st['n']:,}</td><td>{st['win']:.1f}%</td>"
-            f"<td>{st['net_avg']:+.2f}%</td><td class='{alp_cls}'>{st['net_alpha']:+.2f}%</td>"
-            f"<td class='{t_cls}'>{f'{st[\"t_stat\"]:+.2f}' if pd.notna(st['t_stat']) else '-'}</td>"
-            f"<td>{st['is_a']:+.2f}% / {st['oos_a']:+.2f}%</td><td>{verdict}</td></tr>"
+            f"<td>{fmt_pct(st['net_avg'])}</td><td class='{alp_cls}'>{fmt_pct(st['net_alpha'])}</td>"
+            f"<td class='{t_cls}'>{fmt_t(st['t_stat'])}</td>"
+            f"<td>{fmt_pct(st['is_a'])} / {fmt_pct(st['oos_a'])}</td><td>{verdict}</td></tr>"
         )
 
     # 표 2: 동일 Hold-Out 내 필터 없는 단순 돌파 대조군 (+ 5x20 역신호 재현 확인)
@@ -533,20 +560,34 @@ def build_report(ev_df: pd.DataFrame, valid_tickers: int, overlap: int) -> None:
     ]
     ctrl_rows_html = []
     for lbl, pair, h, sc, sc_lbl in ctrl_defs:
-        sub = slice_by_hypothesis(ev_df, {"pair": pair, "scope": sc, "need_trend": False, "vol_mult": None}, ignore_filters=True)
+        sub = slice_by_hypothesis(
+            ev_df,
+            {"pair": pair, "scope": sc, "need_trend": False, "vol_mult": None},
+            ignore_filters=True,
+        )
         st = calc_stats(sub, h)
-        summary_rows.append({"section": "control", "id": lbl, "pair": pair, "scope": sc_lbl, "cond": "단순 돌파", **st})
+        summary_rows.append(
+            {"section": "control", "id": lbl, "pair": pair, "scope": sc_lbl, "cond": "단순 돌파", **st}
+        )
         if pd.isna(st["net_avg"]):
-            ctrl_rows_html.append(f"<tr><td>{lbl}</td><td>{pair} ({h}D)</td><td>{sc_lbl}</td><td>{st['n']}</td><td colspan='5' class='sub'>표본 부족</td></tr>")
+            ctrl_rows_html.append(
+                f"<tr><td>{lbl}</td><td>{pair} ({h}D)</td><td>{sc_lbl}</td><td>{st['n']}</td>"
+                f"<td colspan='5' class='sub'>표본 부족</td></tr>"
+            )
             continue
+
         alp_cls = "pos" if st["net_alpha"] > 0 else "neg"
-        t_cls = "pos" if (pd.notna(st["t_stat"]) and st["t_stat"] >= 1.8) else ("neg" if (pd.notna(st["t_stat"]) and st["t_stat"] <= -1.8) else "")
+        t_cls = (
+            "pos"
+            if (pd.notna(st["t_stat"]) and st["t_stat"] >= 1.8)
+            else ("neg" if (pd.notna(st["t_stat"]) and st["t_stat"] <= -1.8) else "")
+        )
         ctrl_rows_html.append(
             f"<tr><td><b>{lbl}</b></td><td>{pair} ({h}D)</td><td>{sc_lbl}</td><td>{st['n']:,}</td>"
-            f"<td>{st['win']:.1f}%</td><td>{st['net_avg']:+.2f}%</td>"
-            f"<td class='{alp_cls}'>{st['net_alpha']:+.2f}%</td>"
-            f"<td class='{t_cls}'>{f'{st[\"t_stat\"]:+.2f}' if pd.notna(st['t_stat']) else '-'}</td>"
-            f"<td>{st['is_a']:+.2f}% / {st['oos_a']:+.2f}%</td></tr>"
+            f"<td>{st['win']:.1f}%</td><td>{fmt_pct(st['net_avg'])}</td>"
+            f"<td class='{alp_cls}'>{fmt_pct(st['net_alpha'])}</td>"
+            f"<td class='{t_cls}'>{fmt_t(st['t_stat'])}</td>"
+            f"<td>{fmt_pct(st['is_a'])} / {fmt_pct(st['oos_a'])}</td></tr>"
         )
 
     # 표 3: 거래량 기준 민감도(Robustness) 점검 (1.3x / 1.5x / 1.7x)
@@ -556,27 +597,42 @@ def build_report(ev_df: pd.DataFrame, valid_tickers: int, overlap: int) -> None:
             sub = slice_by_hypothesis(ev_df, hyp, vol_override=vm)
             st = calc_stats(sub, hyp["h"])
             hl = " class='hl'" if vm == 1.5 else ""
+            base_tag = " (기준)" if vm == 1.5 else ""
             if pd.isna(st["net_avg"]):
-                rob_rows_html.append(f"<tr{hl}><td><b>{hyp['id']}</b> ({hyp['pair']} · {hyp['scope_lbl']})</td><td>거래량 ≥ {vm:.1f}x</td><td>{st['n']}</td><td colspan='4' class='sub'>표본 부족</td></tr>")
+                rob_rows_html.append(
+                    f"<tr{hl}><td><b>{hyp['id']}</b> ({hyp['pair']} · {hyp['scope_lbl']})</td>"
+                    f"<td>거래량 ≥ {vm:.1f}x{base_tag}</td><td>{st['n']}</td>"
+                    f"<td colspan='4' class='sub'>표본 부족</td></tr>"
+                )
                 continue
+
             alp_cls = "pos" if st["net_alpha"] > 0 else "neg"
-            t_cls = "pos" if (pd.notna(st["t_stat"]) and st["t_stat"] >= 1.8) else ("neg" if (pd.notna(st["t_stat"]) and st["t_stat"] <= -1.8) else "")
+            t_cls = (
+                "pos"
+                if (pd.notna(st["t_stat"]) and st["t_stat"] >= 1.8)
+                else ("neg" if (pd.notna(st["t_stat"]) and st["t_stat"] <= -1.8) else "")
+            )
             rob_rows_html.append(
                 f"<tr{hl}><td><b>{hyp['id']}</b> ({hyp['pair']} · {hyp['scope_lbl']})</td>"
-                f"<td>거래량 ≥ {vm:.1f}x{' (기준)' if vm == 1.5 else ''}</td><td>{st['n']:,}</td>"
-                f"<td>{st['win']:.1f}%</td><td class='{alp_cls}'>{st['net_alpha']:+.2f}%</td>"
-                f"<td class='{t_cls}'>{f'{st[\"t_stat\"]:+.2f}' if pd.notna(st['t_stat']) else '-'}</td>"
-                f"<td>{st['is_a']:+.2f}% / {st['oos_a']:+.2f}%</td></tr>"
+                f"<td>거래량 ≥ {vm:.1f}x{base_tag}</td><td>{st['n']:,}</td>"
+                f"<td>{st['win']:.1f}%</td><td class='{alp_cls}'>{fmt_pct(st['net_alpha'])}</td>"
+                f"<td class='{t_cls}'>{fmt_t(st['t_stat'])}</td>"
+                f"<td>{fmt_pct(st['is_a'])} / {fmt_pct(st['oos_a'])}</td></tr>"
             )
 
     pd.DataFrame(summary_rows).to_csv(OUT_SUMMARY_CSV, index=False, encoding="utf-8-sig")
 
     now_str = datetime.now(KST).strftime("%Y-%m-%d %H:%M KST")
+    pass_joined = ", ".join(pass_ids)
     final_pill = (
-        f"<span class='pill ok'>최종 생존 공식: {', '.join(pass_ids)} ({len(pass_ids)}/5 PASS)</span>"
+        f"<span class='pill ok'>최종 생존 공식: {pass_joined} ({len(pass_ids)}/5 PASS)</span>"
         if pass_ids
         else "<span class='pill fail-pill'>최종 생존 공식: 0/5 (전면 기각 — 다중검정 착시 판명)</span>"
     )
+
+    h_tbody = "".join(h_rows_html)
+    ctrl_tbody = "".join(ctrl_rows_html)
+    rob_tbody = "".join(rob_rows_html)
 
     html_str = f"""<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8">
 <title>미개봉(Hold-Out) 1,200종목 교차검증 리포트</title>
@@ -612,15 +668,15 @@ tr.hl{{background:#252a30}}
 
 <h3>1. 사전 등록 5개 공식 최종 Go/No-Go 심판표 (v2 vs 미개봉 Hold-Out)</h3>
 <table><thead><tr><th>가설</th><th>조합(보유)</th><th>시총 범위</th><th>동결 필터 조건</th><th>기존 v2 참고</th><th>표본수</th><th>승률</th><th>비용후 수익</th><th>Hold-Out Alpha</th><th>월별 t-값</th><th>전반기 / 후반기</th><th>최종 판정</th></tr></thead>
-<tbody>{"".join(h_rows_html)}</tbody></table>
+<tbody>{h_tbody}</tbody></table>
 
 <h3>2. 동일 Hold-Out 내 필터 없는 단순 돌파 대조군 (필터 효과 &amp; 5×20 역신호 재현 확인)</h3>
 <table><thead><tr><th>대조군</th><th>조합(보유)</th><th>시총 범위</th><th>표본수</th><th>승률</th><th>비용후 수익</th><th>Hold-Out Alpha</th><th>월별 t-값</th><th>전반기 / 후반기</th></tr></thead>
-<tbody>{"".join(ctrl_rows_html)}</tbody></table>
+<tbody>{ctrl_tbody}</tbody></table>
 
 <h3>3. 거래량 배수 강건성(Robustness) 점검 — 1.5x 주변 평탄도 확인 (참고용)</h3>
 <table><thead><tr><th>가설</th><th>거래량 기준</th><th>표본수</th><th>승률</th><th>Hold-Out Alpha</th><th>월별 t-값</th><th>전반기 / 후반기</th></tr></thead>
-<tbody>{"".join(rob_rows_html)}</tbody></table>
+<tbody>{rob_tbody}</tbody></table>
 </body></html>"""
 
     OUT_HTML.parent.mkdir(parents=True, exist_ok=True)
