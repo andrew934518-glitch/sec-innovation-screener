@@ -1,0 +1,36 @@
+{
+  "updated": "2026-12-29 22:31 KST",
+  "asof": "2026-12-28",
+  "usdkrw": 1331.2,
+  "regime": {
+    "P1": "중립·경계",
+    "P2": "신용 경색·긴축",
+    "P3": "확장·안정성장",
+    "P4": "디스인플레"
+  },
+  "lookahead": {
+    "passed": true,
+    "detail": "PASS (60d 절단 · 1,842일 오차 0.0e+00)"
+  },
+  "sim_2022_latest": {
+    "years": 4.81,
+    "v11_sharpe_10bp": 0.854,
+    "v11_sharpe_20bp": 0.82,
+    "v11_mdd_pct": -11.84,
+    "v11_mdd_months": 16.1,
+    "v11_ulcer": 3.54,
+    "core_sharpe_10bp": 0.812,
+    "core_mdd_months": 21.3,
+    "mf_corr_core": 0.025,
+    "tier1_moves": 2
+  },
+  "ext_2019_latest": {
+    "years": 7.57,
+    "v11_sharpe_10bp": 1.093,
+    "v11_mdd_pct": -13.38,
+    "v11_mdd_months": 16.2,
+    "core_sharpe_10bp": 1.067,
+    "core_mdd_months": 24.8,
+    "tier1_moves": 1
+  }
+}
