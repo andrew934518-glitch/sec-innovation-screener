@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install dependencies
-        run: pip install yfinance pandas numpy requests python-dotenv
+        run: pip install yfinance pandas numpy requests python-dotenv edgartools
       - name: Run SEC Innovation Screener
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
@@ -26,9 +26,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/innovation_screener.html innovation_screener_top25.csv sec_fundamentals_cache.json
+          git add docs/innovation_screener.html innovation_screener_top25.csv sec_fundamentals_cache_v2.json sec_edgartools_overlay_cache.json
           if ! git diff --staged --quiet; then
-            git commit -m "Update SEC Innovation Screener report & cache"
+            git commit -m "Update SEC Innovation Screener v2.0 report & cache"
             git pull --rebase
             git push
           fi
