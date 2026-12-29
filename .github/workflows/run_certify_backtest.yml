@@ -1,0 +1,32 @@
+name: Run Quant Core Overfitting Certification (DSR & PBO)
+
+on:
+  schedule:
+    - cron: '10 0 1-7 * 6'   # 매월 첫째 주 토요일 09:10 KST 정기 인증 갱신
+  workflow_dispatch:         # Actions 탭에서 즉시 수동 실행
+
+permissions:
+  contents: write
+
+jobs:
+  certify-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install yfinance pandas numpy scipy
+      - name: Run Overfitting Certification Gate
+        run: python certify_backtest.py
+      - name: Commit & Push Certification Report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/quant_certification_report.html quant_certification_summary.json quant_certification_table.csv
+          if ! git diff --staged --quiet; then
+            git commit -m "Update Quant Core DSR & PBO certification report"
+            git pull --rebase
+            git push
+          fi
