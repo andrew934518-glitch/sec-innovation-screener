@@ -1,0 +1,33 @@
+{
+  "updated": "2026-12-29 22:17 KST",
+  "period": "2015-01-02 ~ 2026-12-28",
+  "years": 11.99,
+  "lookahead": {
+    "passed": true,
+    "detail": "PASS (60d 절단 · 2,952일 오차 0.0e+00)"
+  },
+  "kalman_gated_10bps": {
+    "cagr_pct": 1.18,
+    "vol_pct": 1.89,
+    "sharpe_10bps": -0.321,
+    "sharpe_20bps": -0.669,
+    "psr_pct": 13.87,
+    "mdd_pct": -7.81,
+    "mdd_months": 49.0,
+    "corr_taa": 0.131,
+    "beta_spy": 0.009,
+    "turnover_pct": 218.8
+  },
+  "static_ols_10bps": {
+    "sharpe_10bps": -0.361,
+    "sharpe_20bps": -0.597,
+    "mdd_pct": -6.89
+  },
+  "synergy_taa80_statarb20": {
+    "cagr_pct": 9.9,
+    "sharpe_10bps": 0.739,
+    "mdd_pct": -17.83,
+    "mdd_months": 27.8,
+    "ulcer": 6.9
+  }
+}
