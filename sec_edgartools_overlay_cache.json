@@ -1,0 +1,266 @@
+{
+  "INSW:2026-11-05": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 7,
+      "mda_bull_now": 0,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 0,
+      "mda_form": "10-Q"
+    }
+  },
+  "REGN:2026-10-30": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 1,
+      "mda_bull_now": 0,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 0,
+      "mda_form": "10-Q"
+    }
+  },
+  "IMAX:2026-11-05": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 0,
+      "mda_bull_now": 22,
+      "mda_bull_delta": 3,
+      "mda_bear_delta": 3,
+      "mda_form": "10-Q"
+    }
+  },
+  "PLTR:2026-11-03": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 1,
+      "insider_buy_k": 122253.5,
+      "insider_sellers": 4,
+      "mda_bull_now": 0,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 0,
+      "mda_form": "10-Q"
+    }
+  },
+  "NXST:2026-11-05": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 7,
+      "mda_bull_now": 0,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 0,
+      "mda_form": "10-Q"
+    }
+  },
+  "NAVN:2026-12-10": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 5,
+      "mda_bull_now": 0,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 0,
+      "mda_form": "10-Q"
+    }
+  },
+  "ONC:2026-11-05": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 1,
+      "mda_bull_now": 0,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 6,
+      "mda_form": "10-Q"
+    }
+  },
+  "NUE:2026-11-10": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 6,
+      "mda_bull_now": 0,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 2,
+      "mda_form": "10-Q"
+    }
+  },
+  "VCEL:2026-11-05": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 2,
+      "mda_bull_now": 0,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 0,
+      "mda_form": "10-Q"
+    }
+  },
+  "MSGE:2026-11-04": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 3,
+      "mda_bull_now": 0,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": -2,
+      "mda_form": "10-Q"
+    }
+  },
+  "ANET:2026-11-04": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 0,
+      "mda_bull_now": 4,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 0,
+      "mda_form": "10-Q"
+    }
+  },
+  "SNOW:2026-12-04": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 3,
+      "mda_bull_now": 0,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 0,
+      "mda_form": "10-Q"
+    }
+  },
+  "RS:2026-10-27": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 3,
+      "mda_bull_now": 0,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 3,
+      "mda_form": "10-Q"
+    }
+  },
+  "TKO:2026-11-04": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 0,
+      "mda_bull_now": 0,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 3,
+      "mda_form": "10-Q"
+    }
+  },
+  "EXPD:2026-11-04": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 1,
+      "mda_bull_now": 5,
+      "mda_bull_delta": 3,
+      "mda_bear_delta": -2,
+      "mda_form": "10-Q"
+    }
+  },
+  "KRYS:2026-11-02": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 0,
+      "mda_bull_now": 0,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 0,
+      "mda_form": "10-Q"
+    }
+  },
+  "VST:2026-11-09": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 0,
+      "mda_bull_now": 1,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 6,
+      "mda_form": "10-Q"
+    }
+  },
+  "PWR:2026-10-29": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 0,
+      "mda_bull_now": 19,
+      "mda_bull_delta": -1,
+      "mda_bear_delta": 0,
+      "mda_form": "10-Q"
+    }
+  },
+  "ABNB:2026-11-05": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 0,
+      "mda_bull_now": 0,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 0,
+      "mda_form": "10-Q"
+    }
+  },
+  "ULCC:2026-10-28": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 7,
+      "mda_bull_now": 0,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 0,
+      "mda_form": "10-Q"
+    }
+  },
+  "HWM:2026-10-29": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 0,
+      "mda_bull_now": 2,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 0,
+      "mda_form": "10-Q"
+    }
+  },
+  "RRC:2026-10-27": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 0,
+      "mda_bull_now": 1,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 0,
+      "mda_form": "10-Q"
+    }
+  }
+}
