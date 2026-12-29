@@ -1,0 +1,32 @@
+name: Update Quant Portfolio v1.1 (Core 80% ISA + DBMF/CTA 20% Toss)
+
+on:
+  schedule:
+    - cron: '20 23 * * 1-5'   # 화~토 08:20 KST 미국장 마감 후 자동 갱신
+  workflow_dispatch:          # Actions 탭에서 즉시 수동 실행
+
+permissions:
+  contents: write
+
+jobs:
+  update-core-cta-v11:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install yfinance pandas numpy
+      - name: Run Quant Portfolio v1.1 Dashboard
+        run: python core_cta_execution_dashboard.py
+      - name: Commit & Push v1.1 Dashboard & Log
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/core_cta_v11_dashboard.html core_cta_v11_summary.json core_cta_v11_signals_log.csv
+          if ! git diff --staged --quiet; then
+            git commit -m "Update Quant Portfolio v1.1 Core+CTA execution dashboard"
+            git pull --rebase
+            git push
+          fi
