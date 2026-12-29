@@ -1,6 +1,6 @@
 """
 Quant Core Overfitting Certification Gate (v1.0)
-- 대상 저장소: index-prediction-model (기존 라이브 코어 비침투 독립 감사 모듈)
+- 대상: Quant Core (TAA v2.2 + Macro + Core 50:50) 독립 과최적화 공식 검증 모듈
 - 검증 엔진:
     1) TAA 패밀리 (6개 하위 모델 + Adaptive 3Y + Fixed Bal_Top3 + Live Champion TAA v2.2 Ensemble_All6)
     2) Macro 패밀리 (4대 필러 단독 + Macro Weekly v1.0 + Macro Monthly v1.1)
@@ -15,6 +15,7 @@ Quant Core Overfitting Certification Gate (v1.0)
 import json
 import logging
 import math
+import time
 from datetime import datetime, timedelta, timezone
 from itertools import combinations
 from pathlib import Path
@@ -57,18 +58,86 @@ ALL_FETCH_TICKERS = list(dict.fromkeys(ALL_TRADE_ASSETS + ["XLY", "TIP", "^VIX",
 
 
 def download_prices(tickers: list[str], start: str) -> pd.DataFrame:
-    raw = yf.download(tickers, start=start, auto_adjust=True, threads=True, progress=False)
-    if raw is None or raw.empty:
-        raise RuntimeError("yfinance 가격 데이터를 불러오지 못했습니다.")
-    if isinstance(raw.columns, pd.MultiIndex):
-        px = raw["Close"].copy()
-    else:
-        px = raw[["Close"]].rename(columns={"Close": tickers[0]}).copy()
-    if px.index.tz is not None:
-        px.index = px.index.tz_localize(None)
-    px.index = px.index.normalize()
-    px = px[~px.index.duplicated(keep="last")].sort_index()
-    px = px.ffill().dropna(subset=ALL_TRADE_ASSETS)
+    """GitHub Actions 환경에서도 누락 없이 수신하도록 개별 순차 조회 + 재시도 + 배치 폴백 적용."""
+    series_map: dict[str, pd.Series] = {}
+    failed: list[str] = []
+
+    for sym in tickers:
+        got = None
+        for attempt in range(3):
+            try:
+                hist = yf.Ticker(sym).history(start=start, auto_adjust=True)
+                if hist is not None and not hist.empty and "Close" in hist.columns:
+                    s = hist["Close"].replace(0, np.nan).dropna()
+                    if len(s) >= 200:
+                        if s.index.tz is not None:
+                            s.index = s.index.tz_localize(None)
+                        s.index = s.index.normalize()
+                        s = s[~s.index.duplicated(keep="last")].sort_index()
+                        got = s
+                        break
+            except Exception as e:
+                print(f"    [WARN] {sym} 시도 {attempt + 1} 실패: {e}")
+            time.sleep(0.8 * (attempt + 1))
+
+        if got is not None:
+            series_map[sym] = got
+        else:
+            failed.append(sym)
+        time.sleep(0.15)
+
+    # 개별 조회 실패 종목만 threads=False 배치로 1회 추가 재시도
+    if failed:
+        print(f"    [INFO] 배치 재시도 대상({len(failed)}종): {failed}")
+        try:
+            raw = yf.download(
+                failed, start=start, auto_adjust=True, threads=False, progress=False
+            )
+            if raw is not None and not raw.empty:
+                if isinstance(raw.columns, pd.MultiIndex):
+                    close_df = raw["Close"]
+                else:
+                    close_df = raw[["Close"]].rename(columns={"Close": failed[0]})
+                if close_df.index.tz is not None:
+                    close_df.index = close_df.index.tz_localize(None)
+                close_df.index = close_df.index.normalize()
+                for sym in list(failed):
+                    if sym in close_df.columns:
+                        s = close_df[sym].replace(0, np.nan).dropna()
+                        if len(s) >= 200:
+                            series_map[sym] = s[~s.index.duplicated(keep="last")].sort_index()
+                            failed.remove(sym)
+        except Exception as e:
+            print(f"    [WARN] 배치 재시도 실패: {e}")
+
+    required = ALL_TRADE_ASSETS + ["XLY", "TIP"]
+    missing_core = [s for s in required if s not in series_map]
+    if missing_core:
+        raise RuntimeError(f"핵심 ETF 데이터 수신 실패: {missing_core}")
+
+    master_idx = series_map["SPY"].index
+    px = pd.DataFrame(index=master_idx)
+    for sym in tickers:
+        if sym in series_map:
+            px[sym] = series_map[sym].reindex(master_idx).ffill(limit=5)
+        else:
+            px[sym] = np.nan
+
+    if px["^VIX"].isna().all():
+        px["^VIX"] = 18.0
+    if px["^VIX3M"].isna().all():
+        px["^VIX3M"] = 19.0
+    px["^VIX"] = px["^VIX"].ffill().bfill()
+    px["^VIX3M"] = px["^VIX3M"].ffill().bfill()
+
+    px = px.dropna(subset=required)
+    if len(px) < 500 or px.index[-1] <= pd.Timestamp(EVAL_START):
+        raise RuntimeError(f"유효 가격 구간 부족: {len(px)}행")
+
+    print(
+        f"    -> 수신 완료: {len(series_map)}/{len(tickers)}종목 · "
+        f"{len(px):,}거래일 ({px.index[0].strftime('%Y-%m-%d')} ~ {px.index[-1].strftime('%Y-%m-%d')})"
+    )
     return px
 
 
@@ -183,19 +252,19 @@ def build_taa_schedules(px: pd.DataFrame, eval_start_idx: int) -> dict[str, dict
         ens_schedule[i + 1] = ens_w
 
     # Adaptive (3Y 756거래일 인과적 샤프 1위 승자독식)
-    # 6개 하위 모델의 전체 구간(워밍업 포함) 일간 수익률을 먼저 계산해 인과적 3Y 샤프 비교
     warm_start = month_ends[0] + 1
     sub_full_rets = {}
     shy_full = daily_ret["SHY"].values[warm_start:]
     for name, _, _ in TAA_SUB_SPECS:
-        _, r_arr, _ = simulate_weight_schedule(daily_ret, sub_schedules[name], warm_start, band=0.0, cost_rate=ETF_COST)
+        _, r_arr, _ = simulate_weight_schedule(
+            daily_ret, sub_schedules[name], warm_start, band=0.0, cost_rate=ETF_COST
+        )
         sub_full_rets[name] = r_arr
 
     adaptive_schedule: dict[int, dict[str, float]] = {}
     for i in month_ends:
         rel_i = i - warm_start
         if rel_i < 252:
-            # 초기 워밍업 부족 시 Bal_Top3 폴백
             adaptive_schedule[i + 1] = sub_schedules["TAA_Bal_T3_Fixed"][i + 1]
             continue
         win_start = max(0, rel_i - 755)
@@ -449,7 +518,6 @@ def run_cscv_pbo(ex_mat: np.ndarray, col_names: list[str], n_blocks: int = CSCV_
             "oos_loss_prob": float(np.mean(s_oos <= 0.0) * 100.0),
         }
 
-    # 차트용 히스토그램 & 산점도 다운샘플
     hist_counts, hist_edges = np.histogram(logits, bins=24, range=(-3.0, 3.0))
     hist_centers = [round(float(0.5 * (hist_edges[k] + hist_edges[k + 1])), 2) for k in range(len(hist_counts))]
 
@@ -782,7 +850,9 @@ def main() -> None:
 
     results = {}
     for name, (fam, sc, band) in all_scheds.items():
-        eq, rets, to_ann = simulate_weight_schedule(daily_ret, sc, eval_start_idx, band=band, cost_rate=ETF_COST)
+        eq, rets, to_ann = simulate_weight_schedule(
+            daily_ret, sc, eval_start_idx, band=band, cost_rate=ETF_COST
+        )
         ex = rets - shy_ret
         results[name] = {
             "family": fam,
@@ -811,7 +881,7 @@ def main() -> None:
 
     # [3/5] CSCV PBO & 유효 독립 실험수(N_eff) 계산
     print("[3/5] CSCV PBO (12,870회 조합) & 다중검정 DSR 산출 중...")
-    strat_names = [k for k in all_scheds.keys()]
+    strat_names = list(all_scheds.keys())
     taa_names = [k for k in strat_names if results[k]["family"] == "TAA"]
     macro_names = [k for k in strat_names if results[k]["family"] == "Macro"]
 
@@ -839,9 +909,11 @@ def main() -> None:
         else:
             v_fam, n_fam = var_sr_all, len(strat_names)
 
-        dsr_neff, sr0_neff = calc_dsr(pi["sr_daily"], T_eval, pi["skew"], pi["kurt"], var_sr_all, n_eff_all)
-        dsr_fam, sr0_fam = calc_dsr(pi["sr_daily"], T_eval, pi["skew"], pi["kurt"], v_fam, float(n_fam))
-        dsr_hist, sr0_hist = calc_dsr(pi["sr_daily"], T_eval, pi["skew"], pi["kurt"], var_sr_all, float(HISTORY_TOTAL_TRIALS))
+        dsr_neff, _ = calc_dsr(pi["sr_daily"], T_eval, pi["skew"], pi["kurt"], var_sr_all, n_eff_all)
+        dsr_fam, _ = calc_dsr(pi["sr_daily"], T_eval, pi["skew"], pi["kurt"], v_fam, float(n_fam))
+        dsr_hist, sr0_hist = calc_dsr(
+            pi["sr_daily"], T_eval, pi["skew"], pi["kurt"], var_sr_all, float(HISTORY_TOTAL_TRIALS)
+        )
 
         info["dsr_neff"] = dsr_neff * 100.0
         info["dsr_fam"] = dsr_fam * 100.0
@@ -860,12 +932,13 @@ def main() -> None:
     # 부록: DBMF 확장 (2019-06~) 별도 PSR/DSR 점검
     dbmf_note = "조회 불가"
     try:
-        dbmf_raw = yf.download("DBMF", start="2019-05-01", auto_adjust=True, progress=False)
-        if dbmf_raw is not None and not dbmf_raw.empty:
-            ds = dbmf_raw["Close"].iloc[:, 0] if isinstance(dbmf_raw["Close"], pd.DataFrame) else dbmf_raw["Close"]
+        dbmf_hist = yf.Ticker("DBMF").history(start="2019-05-01", auto_adjust=True)
+        if dbmf_hist is not None and not dbmf_hist.empty and "Close" in dbmf_hist.columns:
+            ds = dbmf_hist["Close"].replace(0, np.nan).dropna()
             if ds.index.tz is not None:
                 ds.index = ds.index.tz_localize(None)
             ds.index = ds.index.normalize()
+            ds = ds[~ds.index.duplicated(keep="last")].sort_index()
             common = eval_dates.intersection(ds.index)
             if len(common) >= 500:
                 c_pos = eval_dates.get_indexer(common)
@@ -874,8 +947,13 @@ def main() -> None:
                 r_shy_sub = shy_ret[c_pos]
                 r_blend = 0.80 * r_core_sub + 0.20 * r_dbmf_sub
                 pi_b = calc_psr_mintrl(r_blend - r_shy_sub, 0.0)
-                dsr_b, _ = calc_dsr(pi_b["sr_daily"], len(common), pi_b["skew"], pi_b["kurt"], var_sr_all, float(HISTORY_TOTAL_TRIALS))
-                dbmf_note = f"샤프 {pi_b['sr_ann']:.2f} · PSR {pi_b['psr']*100:.1f}% · DSR(N={HISTORY_TOTAL_TRIALS}) {dsr_b*100:.1f}% ({common[0].strftime('%Y-%m')}~)"
+                dsr_b, _ = calc_dsr(
+                    pi_b["sr_daily"], len(common), pi_b["skew"], pi_b["kurt"], var_sr_all, float(HISTORY_TOTAL_TRIALS)
+                )
+                dbmf_note = (
+                    f"샤프 {pi_b['sr_ann']:.2f} · PSR {pi_b['psr']*100:.1f}% · "
+                    f"DSR(N={HISTORY_TOTAL_TRIALS}) {dsr_b*100:.1f}% ({common[0].strftime('%Y-%m')}~)"
+                )
     except Exception:
         pass
 
@@ -981,7 +1059,16 @@ def main() -> None:
 
     # 표 2: TAA 패밀리 CSCV OOS 해부
     taa_cscv_rows = []
-    for k in ["TAA_v2.2_Ensemble6", "TAA_Adaptive_3Y", "TAA_Bal_T3_Fixed", "TAA_Fast_T2", "TAA_Fast_T3", "TAA_Bal_T2", "TAA_Slow_T2", "TAA_Slow_T3"]:
+    for k in [
+        "TAA_v2.2_Ensemble6",
+        "TAA_Adaptive_3Y",
+        "TAA_Bal_T3_Fixed",
+        "TAA_Fast_T2",
+        "TAA_Fast_T3",
+        "TAA_Bal_T2",
+        "TAA_Slow_T2",
+        "TAA_Slow_T3",
+    ]:
         st = cscv_taa["per_strat"][k]
         rcls = " class='champ'" if k == "TAA_v2.2_Ensemble6" else (" class='ctrl'" if k == "TAA_Adaptive_3Y" else "")
         taa_cscv_rows.append(
@@ -996,10 +1083,18 @@ def main() -> None:
     # 표 3: 요약 & DBMF 부록
     summary_rows = [
         ("CSCV 전체 풀 PBO", f"{pbo_all_pct:.1f}%", "30% 미만 안전 / 50% 이상 과최적화"),
-        ("CSCV 성능 저하 (IS → OOS)", f"{cscv_all['mean_is_sr']:.2f} → {cscv_all['mean_oos_sr']:.2f}", f"회귀 기울기 {cscv_all['degradation_slope']:+.2f} (양수일수록 견고)"),
+        (
+            "CSCV 성능 저하 (IS → OOS)",
+            f"{cscv_all['mean_is_sr']:.2f} → {cscv_all['mean_oos_sr']:.2f}",
+            f"회귀 기울기 {cscv_all['degradation_slope']:+.2f} (양수일수록 견고)",
+        ),
         ("CSCV OOS 손실 확률", f"{cscv_all['prob_oos_loss']*100:.2f}%", "IS 1등 전략이 OOS에서 마이너스 샤프를 기록할 확률"),
         ("유효 독립 실험수 (N_eff)", f"{n_eff_all:.2f} / {len(strat_names)}개", f"전략 간 평균 상관계수 {avg_corr_all:+.2f} 반영"),
-        ("Core 50:50 vs SPY 부트스트랩", f"샤프 승률 {boot['beat_spy_sr_prob']:.1f}%", f"칼마 승률 {boot['beat_spy_calmar_prob']:.1f}% (21D 블록 2,000회)"),
+        (
+            "Core 50:50 vs SPY 부트스트랩",
+            f"샤프 승률 {boot['beat_spy_sr_prob']:.1f}%",
+            f"칼마 승률 {boot['beat_spy_calmar_prob']:.1f}% (21D 블록 2,000회)",
+        ),
         ("부록: Core 80% + DBMF 20%", dbmf_note, "DBMF 상장 이후 구간 별도 점검"),
     ]
     summary_rows_html = "".join(
@@ -1007,7 +1102,6 @@ def main() -> None:
         for a, b, c in summary_rows
     )
 
-    # 회귀선 2점
     xs = [p["x"] for p in cscv_all["scatter_pts"]]
     x_min, x_max = (min(xs), max(xs)) if xs else (0.5, 1.5)
     reg_line = [
@@ -1093,7 +1187,13 @@ def main() -> None:
     print("\n================ Quant Core 공식 인증 요약 ================")
     print(f"검증 기간   : {period_str} ({years:.1f}년)")
     print(f"CSCV PBO    : 전체 {pbo_all_pct:.1f}% | TAA {pbo_taa_pct:.1f}% | Macro {pbo_mac_pct:.1f}%")
-    print(f"Core 50:50  : 샤프 {core_info['psr_info']['sr_ann']:.2f} | PSR {core_info['psr_info']['psr']*100:.1f}% | DSR(N_eff={n_eff_all:.1f}) {core_info['dsr_neff']:.1f}% | DSR(N={HISTORY_TOTAL_TRIALS}) {core_info['dsr_hist']:.1f}% | MinTRL {core_info['psr_info']['mintrl_yr']:.1f}년")
+    print(
+        f"Core 50:50  : 샤프 {core_info['psr_info']['sr_ann']:.2f} | "
+        f"PSR {core_info['psr_info']['psr']*100:.1f}% | "
+        f"DSR(N_eff={n_eff_all:.1f}) {core_info['dsr_neff']:.1f}% | "
+        f"DSR(N={HISTORY_TOTAL_TRIALS}) {core_info['dsr_hist']:.1f}% | "
+        f"MinTRL {core_info['psr_info']['mintrl_yr']:.1f}년"
+    )
     print(f"TAA v2.2    : 샤프 {taa_info['psr_info']['sr_ann']:.2f} | DSR(N={HISTORY_TOTAL_TRIALS}) {taa_info['dsr_hist']:.1f}%")
     print(f"부트스트랩  : Core > SPY 샤프 승률 {boot['beat_spy_sr_prob']:.1f}% | 칼마 승률 {boot['beat_spy_calmar_prob']:.1f}%")
     print(f"HTML 저장   : {OUT_HTML.resolve()}")
