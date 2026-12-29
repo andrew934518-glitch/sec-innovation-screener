@@ -13155,5 +13155,196 @@
       "rd_ratio": 0.0,
       "rule_of_40": 93.5
     }
+  },
+  "ORLY": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "q_end": "2026-09-30",
+      "filed": "2026-11-06",
+      "ttm_rev_b": 18.99,
+      "rev_yoy": 8.8,
+      "rev_yoy_prev": 8.1,
+      "rev_accel": 0.7,
+      "gpm": 52.4,
+      "gpm_delta": 0.5,
+      "opm": 21.4,
+      "opm_delta": 0.7,
+      "ttm_ocf_m": 3231.6,
+      "fcf_margin": 11.1,
+      "rd_ratio": 0.0,
+      "rule_of_40": 19.9
+    }
+  },
+  "AEP": {
+    "cached_at": "2026-12-29",
+    "data": null
+  },
+  "XYZ": {
+    "cached_at": "2026-12-29",
+    "data": null
+  },
+  "SYY": {
+    "cached_at": "2026-12-29",
+    "data": null
+  },
+  "APA": {
+    "cached_at": "2026-12-29",
+    "data": null
+  },
+  "GMED": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "q_end": "2026-09-30",
+      "filed": "2026-11-05",
+      "ttm_rev_b": 3.14,
+      "rev_yoy": -0.7,
+      "rev_yoy_prev": 5.9,
+      "rev_accel": -6.6,
+      "gpm": 69.5,
+      "gpm_delta": 2.3,
+      "opm": 23.2,
+      "opm_delta": 5.4,
+      "ttm_ocf_m": 925.9,
+      "fcf_margin": 24.4,
+      "rd_ratio": 4.6,
+      "rule_of_40": 23.7
+    }
+  },
+  "CPT": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "q_end": "2026-09-30",
+      "filed": "2026-11-06",
+      "ttm_rev_b": 0.01,
+      "rev_yoy": 70.6,
+      "rev_yoy_prev": 18.9,
+      "rev_accel": 51.7,
+      "gpm": null,
+      "gpm_delta": null,
+      "opm": null,
+      "opm_delta": null,
+      "ttm_ocf_m": 712.8,
+      "fcf_margin": 4773.5,
+      "rd_ratio": 0.0,
+      "rule_of_40": 4844.2
+    }
+  },
+  "OSK": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "q_end": "2026-09-30",
+      "filed": "2026-10-29",
+      "ttm_rev_b": 10.76,
+      "rev_yoy": 5.7,
+      "rev_yoy_prev": 6.7,
+      "rev_accel": -1.0,
+      "gpm": 15.5,
+      "gpm_delta": -2.0,
+      "opm": 6.9,
+      "opm_delta": -2.7,
+      "ttm_ocf_m": 1133.3,
+      "fcf_margin": 9.0,
+      "rd_ratio": 1.5,
+      "rule_of_40": 14.7
+    }
+  },
+  "VOYA": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "q_end": "2026-09-30",
+      "filed": "2026-11-04",
+      "ttm_rev_b": 2.19,
+      "rev_yoy": -5.6,
+      "rev_yoy_prev": -1.8,
+      "rev_accel": -3.7,
+      "gpm": null,
+      "gpm_delta": null,
+      "opm": null,
+      "opm_delta": null,
+      "ttm_ocf_m": 1668.0,
+      "fcf_margin": 76.0,
+      "rd_ratio": 0.0,
+      "rule_of_40": 70.4
+    }
+  },
+  "TEX": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "q_end": "2026-09-30",
+      "filed": "2026-10-29",
+      "ttm_rev_b": 7.49,
+      "rev_yoy": 58.4,
+      "rev_yoy_prev": 50.5,
+      "rev_accel": 7.9,
+      "gpm": 19.8,
+      "gpm_delta": -1.8,
+      "opm": 8.3,
+      "opm_delta": -1.8,
+      "ttm_ocf_m": 543.0,
+      "fcf_margin": 7.3,
+      "rd_ratio": 0.0,
+      "rule_of_40": 65.7
+    }
+  },
+  "KRC": {
+    "cached_at": "2026-12-29",
+    "data": null
+  },
+  "ASO": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "q_end": "2026-10-31",
+      "filed": "2026-12-08",
+      "ttm_rev_b": 6.25,
+      "rev_yoy": 4.4,
+      "rev_yoy_prev": 3.0,
+      "rev_accel": 1.4,
+      "gpm": 35.3,
+      "gpm_delta": -0.4,
+      "opm": 6.5,
+      "opm_delta": -0.8,
+      "ttm_ocf_m": 557.4,
+      "fcf_margin": 5.2,
+      "rd_ratio": 0.0,
+      "rule_of_40": 9.6
+    }
+  },
+  "NWL": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "q_end": "2026-09-30",
+      "filed": "2026-10-30",
+      "ttm_rev_b": 7.31,
+      "rev_yoy": 3.7,
+      "rev_yoy_prev": 3.0,
+      "rev_accel": 0.7,
+      "gpm": 34.7,
+      "gpm_delta": 0.5,
+      "opm": 1.4,
+      "opm_delta": -5.1,
+      "ttm_ocf_m": 254.0,
+      "fcf_margin": 0.7,
+      "rd_ratio": 0.0,
+      "rule_of_40": 4.4
+    }
+  },
+  "WD": {
+    "cached_at": "2026-12-29",
+    "data": {
+      "q_end": "2026-09-30",
+      "filed": "2026-11-05",
+      "ttm_rev_b": 0.36,
+      "rev_yoy": 23.1,
+      "rev_yoy_prev": 5.9,
+      "rev_accel": 17.2,
+      "gpm": null,
+      "gpm_delta": null,
+      "opm": null,
+      "opm_delta": null,
+      "ttm_ocf_m": 1553.2,
+      "fcf_margin": 432.2,
+      "rd_ratio": 0.0,
+      "rule_of_40": 455.4
+    }
   }
 }
