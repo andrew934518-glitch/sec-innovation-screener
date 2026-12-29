@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-29 21:41 KST",
+  "updated": "2026-12-29 21:54 KST",
   "period": "2015-01-02 ~ 2026-12-28",
   "years": 11.99,
   "gates_passed": 2,
@@ -8,7 +8,7 @@
     "dsr_certified": true,
     "mintrl_under_track": true
   },
-  "pbo_all_pct": 92.72,
+  "pbo_all_pct": 93.17,
   "pbo_taa_pct": 97.1,
   "pbo_macro_pct": 67.39,
   "n_eff": 2.0,
@@ -16,12 +16,12 @@
     "sharpe": 0.81,
     "psr_pct": 99.71,
     "dsr_neff_pct": 99.51,
-    "dsr_hist35_pct": 98.0,
+    "dsr_hist35_pct": 98.01,
     "mintrl_yr": 4.27
   },
   "taa_v2_2": {
     "sharpe": 0.747,
-    "dsr_hist35_pct": 96.74
+    "dsr_hist35_pct": 96.76
   },
   "bootstrap": {
     "core_sr_ci_low": 0.293,

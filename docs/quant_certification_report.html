@@ -8,33 +8,44 @@
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
+  html, body {
     background: #191919; color: #e6e6e6;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
-    padding: 8px;
+    padding: 4px;
+    overflow-x: hidden;
   }
-  .card { max-width: 1240px; margin: 0 auto; background: #202020; border: 1px solid #2e2e2e; border-radius: 10px; padding: 12px 15px; }
-  .head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-  .head h2 { font-size: 15px; color: #f3f3f3; }
-  .meta { font-size: 10.5px; color: #8b949e; }
+  .card { width: 100%; background: #202020; border: 1px solid #2e2e2e; border-radius: 10px; padding: 9px 12px; }
+  .top-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .head h2 { font-size: 13.5px; color: #f3f3f3; line-height: 1.25; }
+  .meta { font-size: 9.8px; color: #8b949e; margin-top: 1px; }
+  .tabs { display: inline-flex; gap: 4px; background: #161616; padding: 2px; border-radius: 6px; border: 1px solid #2e2e2e; }
+  .tab-btn {
+    border: none; background: transparent; color: #8b949e; font-size: 10px; font-weight: 700;
+    padding: 4px 10px; border-radius: 4px; cursor: pointer; transition: 0.15s; white-space: nowrap;
+  }
+  .tab-btn.active { background: #16261d; color: #3fb950; }
+  .tab-btn.cscv.active { background: #1f354d; color: #58a6ff; }
+  .tab-btn:hover:not(.active) { color: #e6e6e6; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
   .verdict {
-    background: #16241c; border: 1px solid #245036; border-radius: 8px;
-    padding: 10px 12px; margin-bottom: 10px; font-size: 11.4px; line-height: 1.55;
+    background: #16241c; border: 1px solid #245036; border-radius: 7px;
+    padding: 7px 10px; margin-bottom: 7px; font-size: 10.4px; line-height: 1.42;
   }
   .verdict.warn { background: #272013; border-color: #6b4e16; }
   .verdict.fail { background: #2b1616; border-color: #6b2424; }
-  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
-  .kpi { background: #191919; border: 1px solid #2d2d2d; border-radius: 8px; padding: 8px 10px; }
-  .kpi-lbl { font-size: 10px; color: #8b949e; margin-bottom: 3px; }
-  .kpi-val { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .kpi-sub { font-size: 9.8px; color: #8b949e; margin-top: 2px; }
-  .sec-title { font-size: 12px; font-weight: 700; color: #c9d1d9; margin: 12px 0 5px; }
-  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
-  .chart-box { background: #191919; border: 1px solid #2c2c2c; border-radius: 8px; padding: 8px; height: 240px; }
-  .panel { background: #191919; border: 1px solid #2c2c2c; border-radius: 8px; padding: 9px 11px; }
-  table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
-  th, td { padding: 4.5px 5.5px; border-bottom: 1px solid #282828; text-align: left; font-variant-numeric: tabular-nums; }
-  th { color: #8b949e; font-weight: 600; background: #1a1a1a; white-space: nowrap; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-bottom: 7px; }
+  .kpi { background: #191919; border: 1px solid #2d2d2d; border-radius: 7px; padding: 6px 9px; }
+  .kpi-lbl { font-size: 9.4px; color: #8b949e; margin-bottom: 2px; }
+  .kpi-val { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .kpi-sub { font-size: 9.1px; color: #8b949e; margin-top: 2px; }
+  .sec-title { font-size: 11px; font-weight: 700; color: #c9d1d9; margin: 4px 0 4px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .chart-box { background: #191919; border: 1px solid #2c2c2c; border-radius: 8px; padding: 7px; height: 220px; }
+  .panel { background: #191919; border: 1px solid #2c2c2c; border-radius: 8px; padding: 8px 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.8px; }
+  th, td { padding: 2.8px 5px; border-bottom: 1px solid #272727; text-align: left; font-variant-numeric: tabular-nums; line-height: 1.28; white-space: nowrap; }
+  th { color: #8b949e; font-weight: 600; background: #1a1a1a; padding: 3.5px 5px; }
   tr.champ { background: #16261d; }
   tr.ctrl { background: #1c222d; }
   tr.bench { background: #1d1d1d; }
@@ -42,154 +53,190 @@
   .ok { color: #58a6ff; font-weight: 700; }
   .warn { color: #e3b341; font-weight: 700; }
   .danger { color: #ff7b72; font-weight: 700; }
-  .sub { color: #8b949e; font-size: 9.5px; }
-  .bd { display: inline-block; font-size: 9px; padding: 1.5px 5px; border-radius: 4px; font-weight: 700; }
+  .sub { color: #8b949e; font-size: 9px; }
+  .bd { display: inline-block; font-size: 8.4px; padding: 1px 4.5px; border-radius: 3px; font-weight: 700; }
   .bd-pass { background: #16261d; color: #3fb950; border: 1px solid #244a34; }
   .bd-warn { background: #2b2113; color: #e3b341; border: 1px solid #6b4e16; }
   .bd-fail { background: #2b1616; color: #ff7b72; border: 1px solid #5c2626; }
-  .note { margin-top: 10px; font-size: 10.2px; color: #8b949e; line-height: 1.55; background: #181818; border: 1px solid #2b2b2b; border-radius: 6px; padding: 8px 10px; }
-  @media (max-width: 900px) { .kpi-grid, .grid-2 { grid-template-columns: 1fr; } }
+  .note { margin-top: 7px; font-size: 9.5px; color: #8b949e; line-height: 1.45; background: #181818; border: 1px solid #2b2b2b; border-radius: 6px; padding: 6px 9px; }
+  @media (max-width: 860px) { .kpi-grid, .grid-2 { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <div class="card">
-  <div class="head">
-    <h2>Quant Core 과최적화 공식 검증 게이트 — DSR · PSR · CSCV PBO (12,870 조합)</h2>
-    <div class="meta">검증 기간: 2015-01-02 ~ 2026-12-28 (12.0년) | 비용: 편도 10bps · ±5%p 밴드 | Updated: 2026-12-29 21:41 KST</div>
-  </div>
-
-  <div class="verdict warn"><span class='warn'>[공식 인증: CONDITIONAL PASS (2/3)] 핵심 코어 유효 — 일부 다중검정·표본 경계 유의</span><br />• <b>Core 50:50</b>: 순샤프 <b>0.81</b> · PSR(0) <b>99.7%</b> · DSR(유효 N=2.0) <b>99.5%</b> · 초보수 DSR(N=35) <b>98.0%</b> (요구 임계 샤프 SR₀ = 0.21)<br />• <b>CSCV 과최적화 확률(PBO)</b>: 전체 16개 전략 풀 <b>92.7%</b> (TAA 단독 97.1% · Macro 단독 67.4%), IS 1등 평균샤프 0.93 → OOS 평균샤프 <b>0.53</b> (OOS 손실 확률 0.9%)</div>
-
-  <div class="kpi-grid">
-    <div class="kpi">
-      <div class="kpi-lbl">전체 유니버스 PBO (CSCV 12,870회)</div>
-      <div class="kpi-val danger">92.7%</div>
-      <div class="kpi-sub">IS 1등이 OOS 중앙값 하회 확률 (기준 &lt; 30%)</div>
+  <div class="top-row">
+    <div class="head">
+      <h2>Quant Core 과최적화 공식 검증 게이트 — DSR · PSR · CSCV PBO (12,870 조합)</h2>
+      <div class="meta">검증 기간: 2015-01-02 ~ 2026-12-28 (12.0년) | 비용: 편도 10bps · ±5%p 밴드 | Updated: 2026-12-29 21:54 KST</div>
     </div>
-    <div class="kpi">
-      <div class="kpi-lbl">Core 50:50 DSR (유효 N=2.0 / N=35)</div>
-      <div class="kpi-val pos">99.5% <span class="sub">/ 98.0%</span></div>
-      <div class="kpi-sub">다중검정 보정 후 진짜 알파 확률 (PSR=99.7%)</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-lbl">Core 50:50 최소 검증기간 (MinTRL)</div>
-      <div class="kpi-val pos">4.3년</div>
-      <div class="kpi-sub">실제 백테스트 12.0년 대비 95% 확신 소요기간</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-lbl">21D 블록 부트스트랩 (2,000회)</div>
-      <div class="kpi-val ok">66.3% <span class="sub">(칼마 71.2%)</span></div>
-      <div class="kpi-sub">Core 50:50 95% 샤프 CI: [0.29, 1.30]</div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('tab-cert', this)">1. 핵심 인증표 (DSR·PSR)</button>
+      <button class="tab-btn cscv" onclick="switchTab('tab-cscv', this)">2. CSCV 차트 · 앙상블 해부</button>
     </div>
   </div>
 
-  <div class="sec-title">1. 전략별 공식 통계 인증표 — PSR · MinTRL · 3단계 DSR (유효 N_eff / 패밀리 N / 전체 이력 N=35)</div>
-  <table>
-    <thead>
-      <tr>
-        <th>전략명</th><th>CAGR</th><th>MDD (기간)</th><th>순샤프</th><th>회전율</th>
-        <th>왜도/첨도</th><th>PSR(0)</th><th>MinTRL</th>
-        <th>DSR (N_eff)</th><th>DSR (패밀리)</th><th>DSR (N=35)</th><th>판정</th>
-      </tr>
-    </thead>
-    <tbody><tr class='champ'><td><b>Core 50:50 (TAA v2.2 + Macro · Live)</b></td><td class='ok'>+9.90%</td><td class='danger'>-15.9% <span class='sub'>(27m)</span></td><td class='ok'>0.81</td><td>193%</td><td class='sub'>-0.60 / 7.6</td><td class='pos'>99.7%</td><td class='pos'>4.3년</td><td class='pos'>99.5%</td><td class='pos'>98.5%</td><td class='pos'>98.0%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>Core 70:30 (TAA 70 + Macro 30)</b></td><td class='pos'>+10.84%</td><td class='danger'>-17.4% <span class='sub'>(27m)</span></td><td class='ok'>0.79</td><td>211%</td><td class='sub'>-0.51 / 7.9</td><td class='pos'>99.6%</td><td class='pos'>4.5년</td><td class='pos'>99.4%</td><td class='pos'>98.2%</td><td class='pos'>97.6%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr class='champ'><td><b>TAA v2.2 Ensemble_All6 (Live 1호)</b></td><td class='pos'>+11.97%</td><td class='danger'>-20.7% <span class='sub'>(28m)</span></td><td class='ok'>0.75</td><td>291%</td><td class='sub'>-0.49 / 7.7</td><td class='pos'>99.5%</td><td class='pos'>5.0년</td><td class='pos'>99.1%</td><td class='pos'>99.2%</td><td class='pos'>96.7%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr class='ctrl'><td><b>TAA Adaptive (3Y 승자독식 · 폐기 대조)</b></td><td class='pos'>+12.38%</td><td class='danger'>-23.7% <span class='sub'>(28m)</span></td><td class='ok'>0.72</td><td>390%</td><td class='sub'>-0.48 / 9.1</td><td class='pos'>99.3%</td><td class='pos'>5.3년</td><td class='pos'>98.9%</td><td class='pos'>99.0%</td><td class='pos'>96.1%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>TAA Fixed (Bal_Top3 기준선)</b></td><td class='pos'>+11.07%</td><td class='danger'>-19.1% <span class='sub'>(29m)</span></td><td class='ok'>0.74</td><td>305%</td><td class='sub'>-0.51 / 8.7</td><td class='pos'>99.4%</td><td class='pos'>5.1년</td><td class='pos'>99.0%</td><td class='pos'>99.1%</td><td class='pos'>96.5%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr class='champ'><td><b>Macro v1.1 Monthly (월간 4대 필러)</b></td><td class='ok'>+7.34%</td><td class='danger'>-14.1% <span class='sub'>(22m)</span></td><td class='ok'>0.77</td><td>264%</td><td class='sub'>-0.58 / 6.7</td><td class='pos'>99.6%</td><td class='pos'>4.7년</td><td class='pos'>99.3%</td><td class='pos'>97.9%</td><td class='pos'>97.4%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>Macro v1.0 Weekly (주간 4대 필러)</b></td><td class='ok'>+7.09%</td><td class='danger'>-15.8% <span class='sub'>(27m)</span></td><td class='ok'>0.77</td><td>555%</td><td class='sub'>-0.59 / 6.4</td><td class='pos'>99.5%</td><td class='pos'>4.7년</td><td class='pos'>99.3%</td><td class='pos'>97.8%</td><td class='pos'>97.2%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>TAA 하위: Fast_Top2</b></td><td class='pos'>+12.50%</td><td class='danger'>-31.5% <span class='sub'>(43m)</span></td><td class='ok'>0.70</td><td>469%</td><td class='sub'>-0.46 / 8.1</td><td class='pos'>99.2%</td><td class='pos'>5.6년</td><td class='pos'>98.7%</td><td class='pos'>98.8%</td><td class='pos'>95.5%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>TAA 하위: Fast_Top3</b></td><td class='pos'>+10.71%</td><td class='danger'>-19.8% <span class='sub'>(29m)</span></td><td class='ok'>0.74</td><td>406%</td><td class='sub'>-0.50 / 6.8</td><td class='pos'>99.4%</td><td class='pos'>5.1년</td><td class='pos'>99.0%</td><td class='pos'>99.1%</td><td class='pos'>96.5%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>TAA 하위: Bal_Top2</b></td><td class='pos'>+12.71%</td><td class='danger'>-24.3% <span class='sub'>(33m)</span></td><td class='ok'>0.70</td><td>345%</td><td class='sub'>-0.46 / 8.2</td><td class='pos'>99.2%</td><td class='pos'>5.6년</td><td class='pos'>98.7%</td><td class='pos'>98.8%</td><td class='pos'>95.5%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>TAA 하위: Slow_Top2</b></td><td class='pos'>+13.82%</td><td class='danger'>-22.4% <span class='sub'>(25m)</span></td><td class='ok'>0.75</td><td>279%</td><td class='sub'>-0.48 / 8.1</td><td class='pos'>99.5%</td><td class='pos'>4.9년</td><td class='pos'>99.2%</td><td class='pos'>99.2%</td><td class='pos'>96.9%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>TAA 하위: Slow_Top3</b></td><td class='pos'>+10.09%</td><td class='danger'>-24.7% <span class='sub'>(32m)</span></td><td class='ok'>0.67</td><td>278%</td><td class='sub'>-0.49 / 7.0</td><td class='pos'>98.9%</td><td class='pos'>6.2년</td><td class='pos'>98.2%</td><td class='pos'>98.4%</td><td class='pos'>94.2%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>Macro 필러: P1 변동성</b></td><td class='ok'>+6.69%</td><td class='danger'>-17.5% <span class='sub'>(25m)</span></td><td class='ok'>0.62</td><td>498%</td><td class='sub'>-0.61 / 6.4</td><td class='pos'>98.3%</td><td class='pos'>7.3년</td><td class='pos'>97.4%</td><td class='pos'>93.4%</td><td class='pos'>92.0%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>Macro 필러: P2 신용</b></td><td class='ok'>+6.54%</td><td class='danger'>-28.0% <span class='sub'>(38m)</span></td><td class='ok'>0.58</td><td>740%</td><td class='sub'>-0.26 / 7.8</td><td class='pos'>97.7%</td><td class='pos'>8.2년</td><td class='pos'>96.5%</td><td class='pos'>91.6%</td><td class='pos'>90.0%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>Macro 필러: P3 경기</b></td><td class='ok'>+8.04%</td><td class='danger'>-16.2% <span class='sub'>(23m)</span></td><td class='ok'>0.71</td><td>837%</td><td class='sub'>-0.61 / 9.7</td><td class='pos'>99.2%</td><td class='pos'>5.5년</td><td class='pos'>98.8%</td><td class='pos'>96.6%</td><td class='pos'>95.8%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>Macro 필러: P4 인플레·달러</b></td><td class='ok'>+5.03%</td><td class='danger'>-19.7% <span class='sub'>(54m)</span></td><td class='ok'>0.42</td><td>730%</td><td class='sub'>-0.35 / 9.6</td><td class='warn'>92.5%</td><td class='warn'>15.6년</td><td class='warn'>89.7%</td><td class='warn'>79.7%</td><td class='danger'>76.8%</td><td><span class='bd bd-warn'>MODERATE</span></td></tr><tr class='bench'><td><b>벤치마크: SPY 단순보유</b></td><td class='pos'>+13.11%</td><td class='danger'>-33.7% <span class='sub'>(23m)</span></td><td class='ok'>0.69</td><td>0%</td><td class='sub'>-0.34 / 16.7</td><td class='pos'>99.1%</td><td class='pos'>5.8년</td><td class='pos'>98.6%</td><td class='pos'>96.2%</td><td class='pos'>95.1%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr class='bench'><td><b>벤치마크: QQQ 단순보유</b></td><td class='pos'>+17.90%</td><td class='danger'>-35.1% <span class='sub'>(23m)</span></td><td class='ok'>0.78</td><td>0%</td><td class='sub'>-0.21 / 10.2</td><td class='pos'>99.6%</td><td class='pos'>4.6년</td><td class='pos'>99.4%</td><td class='pos'>98.1%</td><td class='pos'>97.5%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr></tbody>
-  </table>
+  <!-- TAB 1: 요약 + 18개 전략 공식 인증표 -->
+  <div id="tab-cert" class="tab-pane active">
+    <div class="verdict warn"><span class='warn'>[공식 인증: CONDITIONAL PASS (2/3)] 핵심 코어 유효 — 일부 다중검정·표본 경계 유의</span><br />• <b>Core 50:50</b>: 순샤프 <b>0.81</b> · PSR(0) <b>99.7%</b> · DSR(유효 N=2.0) <b>99.5%</b> · 초보수 DSR(N=35) <b>98.0%</b> (요구 SR₀=0.21) &nbsp;|&nbsp; <b>CSCV PBO</b>: 전체 <b>93.2%</b> (IS 0.93 → OOS <b>0.53</b> · 손실확률 0.9%)</div>
 
-  <div class="grid-2">
-    <div class="chart-box"><canvas id="logitChart"></canvas></div>
-    <div class="chart-box"><canvas id="scatterChart"></canvas></div>
-  </div>
-
-  <div class="grid-2">
-    <div class="panel">
-      <div class="sec-title" style="margin-top:0;">2. CSCV 12,870회 — TAA 앙상블(v2.2) vs 승자독식(Adaptive) OOS 생존력 해부</div>
-      <table>
-        <thead>
-          <tr><th>TAA 후보</th><th>IS 1등 빈도</th><th>OOS 평균샤프</th><th>OOS 하위10%</th><th>OOS 평균순위</th><th>OOS 손실확률</th></tr>
-        </thead>
-        <tbody><tr class='champ'><td><b>TAA_v2.2_Ensemble6</b></td><td>0.7%</td><td class='pos'>0.74</td><td class='warn'>0.40</td><td class='ok'>60.1%</td><td>0.1%</td></tr><tr class='ctrl'><td><b>TAA_Adaptive_3Y</b></td><td>12.2%</td><td class='pos'>0.71</td><td class='warn'>0.37</td><td class='ok'>50.3%</td><td>0.2%</td></tr><tr><td><b>TAA_Bal_T3_Fixed</b></td><td>19.3%</td><td class='pos'>0.73</td><td class='warn'>0.44</td><td class='ok'>55.9%</td><td>0.0%</td></tr><tr><td><b>TAA_Fast_T2</b></td><td>11.7%</td><td class='pos'>0.69</td><td class='warn'>0.32</td><td class='ok'>43.2%</td><td>0.6%</td></tr><tr><td><b>TAA_Fast_T3</b></td><td>20.6%</td><td class='pos'>0.73</td><td class='warn'>0.36</td><td class='ok'>53.9%</td><td>0.3%</td></tr><tr><td><b>TAA_Bal_T2</b></td><td>4.9%</td><td class='pos'>0.70</td><td class='warn'>0.35</td><td class='ok'>42.3%</td><td>0.1%</td></tr><tr><td><b>TAA_Slow_T2</b></td><td>26.6%</td><td class='pos'>0.75</td><td class='warn'>0.41</td><td class='ok'>60.2%</td><td>0.0%</td></tr><tr><td><b>TAA_Slow_T3</b></td><td>3.9%</td><td class='pos'>0.66</td><td class='warn'>0.35</td><td class='ok'>34.1%</td><td>0.2%</td></tr></tbody>
-      </table>
-      <div class="sub" style="margin-top:6px;">
-        * TAA 패밀리 단독 PBO: <b>97.1%</b> | Macro 패밀리 단독 PBO: <b>67.4%</b><br />
-        * 승자독식(Adaptive) 대신 파라미터 평균화(v2.2 Ensemble6)를 선택한 결정이 OOS 하위 10% 방어와 평균 순위에서 우월한지 직접 증명합니다.
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-lbl">전체 유니버스 PBO (CSCV 12,870회)</div>
+        <div class="kpi-val danger">93.2%</div>
+        <div class="kpi-sub">IS 1등이 OOS 중앙값 하회 확률 (기준 &lt; 30%)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Core 50:50 DSR (유효 N=2.0 / N=35)</div>
+        <div class="kpi-val pos">99.5% <span class="sub">/ 98.0%</span></div>
+        <div class="kpi-sub">다중검정 보정 후 진짜 알파 확률 (PSR=99.7%)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Core 50:50 최소 검증기간 (MinTRL)</div>
+        <div class="kpi-val pos">4.3년</div>
+        <div class="kpi-sub">실제 백테스트 12.0년 대비 95% 확신 소요기간</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">21D 블록 부트스트랩 (2,000회)</div>
+        <div class="kpi-val ok">66.3% <span class="sub">(칼마 71.2%)</span></div>
+        <div class="kpi-sub">Core 50:50 95% 샤프 CI: [0.29, 1.30]</div>
       </div>
     </div>
-    <div class="panel">
-      <div class="sec-title" style="margin-top:0;">3. CSCV 성능 저하(Degradation) 요약 &amp; 부록(DBMF 확장)</div>
-      <table>
-        <thead><tr><th>검증 항목</th><th>측정값</th><th>해석</th></tr></thead>
-        <tbody><tr><td><b>CSCV 전체 풀 PBO</b></td><td class='ok'>92.7%</td><td class='sub'>30% 미만 안전 / 50% 이상 과최적화</td></tr><tr><td><b>CSCV 성능 저하 (IS → OOS)</b></td><td class='ok'>0.93 → 0.53</td><td class='sub'>회귀 기울기 -0.89 (양수일수록 견고)</td></tr><tr><td><b>CSCV OOS 손실 확률</b></td><td class='ok'>0.89%</td><td class='sub'>IS 1등 전략이 OOS에서 마이너스 샤프를 기록할 확률</td></tr><tr><td><b>유효 독립 실험수 (N_eff)</b></td><td class='ok'>2.00 / 16개</td><td class='sub'>전략 간 평균 상관계수 +0.74 반영</td></tr><tr><td><b>Core 50:50 vs SPY 부트스트랩</b></td><td class='ok'>샤프 승률 66.3%</td><td class='sub'>칼마 승률 71.2% (21D 블록 2,000회)</td></tr><tr><td><b>부록: Core 80% + DBMF 20%</b></td><td class='ok'>샤프 1.05 · PSR 99.8% · DSR(N=35) 98.8% (2019-05~)</td><td class='sub'>DBMF 상장 이후 구간 별도 점검</td></tr></tbody>
-      </table>
+
+    <div class="sec-title">1. 전략별 공식 통계 인증표 — PSR · MinTRL · 3단계 DSR (유효 N_eff / 패밀리 N / 전체 이력 N=35)</div>
+    <table>
+      <thead>
+        <tr>
+          <th>전략명</th><th>CAGR</th><th>MDD (기간)</th><th>순샤프</th><th>회전율</th>
+          <th>왜도/첨도</th><th>PSR(0)</th><th>MinTRL</th>
+          <th>DSR (N_eff)</th><th>DSR (패밀리)</th><th>DSR (N=35)</th><th>판정</th>
+        </tr>
+      </thead>
+      <tbody><tr class='champ'><td><b>Core 50:50 (TAA v2.2 + Macro · Live)</b></td><td class='ok'>+9.90%</td><td class='danger'>-15.9% <span class='sub'>(27m)</span></td><td class='ok'>0.81</td><td>193%</td><td class='sub'>-0.60 / 7.6</td><td class='pos'>99.7%</td><td class='pos'>4.3년</td><td class='pos'>99.5%</td><td class='pos'>98.5%</td><td class='pos'>98.0%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>Core 70:30 (TAA 70 + Macro 30)</b></td><td class='pos'>+10.83%</td><td class='danger'>-17.4% <span class='sub'>(27m)</span></td><td class='ok'>0.78</td><td>212%</td><td class='sub'>-0.51 / 8.0</td><td class='pos'>99.6%</td><td class='pos'>4.5년</td><td class='pos'>99.4%</td><td class='pos'>98.1%</td><td class='pos'>97.6%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr class='champ'><td><b>TAA v2.2 Ensemble_All6 (Live 1호)</b></td><td class='pos'>+11.97%</td><td class='danger'>-20.7% <span class='sub'>(28m)</span></td><td class='ok'>0.75</td><td>291%</td><td class='sub'>-0.49 / 7.7</td><td class='pos'>99.5%</td><td class='pos'>5.0년</td><td class='pos'>99.1%</td><td class='pos'>99.2%</td><td class='pos'>96.8%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr class='ctrl'><td><b>TAA Adaptive (3Y 승자독식 · 폐기 대조)</b></td><td class='pos'>+12.38%</td><td class='danger'>-23.7% <span class='sub'>(28m)</span></td><td class='ok'>0.72</td><td>390%</td><td class='sub'>-0.48 / 9.1</td><td class='pos'>99.3%</td><td class='pos'>5.3년</td><td class='pos'>98.9%</td><td class='pos'>99.0%</td><td class='pos'>96.1%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>TAA Fixed (Bal_Top3 기준선)</b></td><td class='pos'>+11.07%</td><td class='danger'>-19.1% <span class='sub'>(29m)</span></td><td class='ok'>0.74</td><td>305%</td><td class='sub'>-0.51 / 8.7</td><td class='pos'>99.4%</td><td class='pos'>5.1년</td><td class='pos'>99.0%</td><td class='pos'>99.1%</td><td class='pos'>96.5%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr class='champ'><td><b>Macro v1.1 Monthly (월간 4대 필러)</b></td><td class='ok'>+7.34%</td><td class='danger'>-14.1% <span class='sub'>(22m)</span></td><td class='ok'>0.77</td><td>264%</td><td class='sub'>-0.58 / 6.7</td><td class='pos'>99.6%</td><td class='pos'>4.7년</td><td class='pos'>99.3%</td><td class='pos'>97.9%</td><td class='pos'>97.4%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>Macro v1.0 Weekly (주간 4대 필러)</b></td><td class='ok'>+7.09%</td><td class='danger'>-15.8% <span class='sub'>(27m)</span></td><td class='ok'>0.77</td><td>555%</td><td class='sub'>-0.59 / 6.4</td><td class='pos'>99.5%</td><td class='pos'>4.7년</td><td class='pos'>99.3%</td><td class='pos'>97.8%</td><td class='pos'>97.2%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>TAA 하위: Fast_Top2</b></td><td class='pos'>+12.50%</td><td class='danger'>-31.5% <span class='sub'>(43m)</span></td><td class='ok'>0.70</td><td>469%</td><td class='sub'>-0.46 / 8.1</td><td class='pos'>99.2%</td><td class='pos'>5.6년</td><td class='pos'>98.7%</td><td class='pos'>98.8%</td><td class='pos'>95.5%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>TAA 하위: Fast_Top3</b></td><td class='pos'>+10.71%</td><td class='danger'>-19.8% <span class='sub'>(29m)</span></td><td class='ok'>0.74</td><td>406%</td><td class='sub'>-0.50 / 6.8</td><td class='pos'>99.4%</td><td class='pos'>5.1년</td><td class='pos'>99.0%</td><td class='pos'>99.1%</td><td class='pos'>96.5%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>TAA 하위: Bal_Top2</b></td><td class='pos'>+12.71%</td><td class='danger'>-24.3% <span class='sub'>(33m)</span></td><td class='ok'>0.70</td><td>345%</td><td class='sub'>-0.46 / 8.2</td><td class='pos'>99.2%</td><td class='pos'>5.6년</td><td class='pos'>98.7%</td><td class='pos'>98.8%</td><td class='pos'>95.5%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>TAA 하위: Slow_Top2</b></td><td class='pos'>+13.82%</td><td class='danger'>-22.4% <span class='sub'>(25m)</span></td><td class='ok'>0.75</td><td>279%</td><td class='sub'>-0.48 / 8.1</td><td class='pos'>99.5%</td><td class='pos'>4.9년</td><td class='pos'>99.2%</td><td class='pos'>99.2%</td><td class='pos'>96.9%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>TAA 하위: Slow_Top3</b></td><td class='pos'>+10.09%</td><td class='danger'>-24.7% <span class='sub'>(32m)</span></td><td class='ok'>0.67</td><td>278%</td><td class='sub'>-0.49 / 7.0</td><td class='pos'>98.9%</td><td class='pos'>6.2년</td><td class='pos'>98.3%</td><td class='pos'>98.4%</td><td class='pos'>94.3%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>Macro 필러: P1 변동성</b></td><td class='ok'>+6.69%</td><td class='danger'>-17.5% <span class='sub'>(25m)</span></td><td class='ok'>0.62</td><td>498%</td><td class='sub'>-0.61 / 6.4</td><td class='pos'>98.3%</td><td class='pos'>7.3년</td><td class='pos'>97.4%</td><td class='pos'>93.4%</td><td class='pos'>92.1%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>Macro 필러: P2 신용</b></td><td class='ok'>+6.54%</td><td class='danger'>-28.0% <span class='sub'>(38m)</span></td><td class='ok'>0.58</td><td>740%</td><td class='sub'>-0.26 / 7.8</td><td class='pos'>97.7%</td><td class='pos'>8.2년</td><td class='pos'>96.5%</td><td class='pos'>91.6%</td><td class='pos'>90.0%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>Macro 필러: P3 경기</b></td><td class='ok'>+8.04%</td><td class='danger'>-16.2% <span class='sub'>(23m)</span></td><td class='ok'>0.71</td><td>837%</td><td class='sub'>-0.61 / 9.7</td><td class='pos'>99.2%</td><td class='pos'>5.5년</td><td class='pos'>98.8%</td><td class='pos'>96.6%</td><td class='pos'>95.8%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr><td><b>Macro 필러: P4 인플레·달러</b></td><td class='ok'>+5.03%</td><td class='danger'>-19.7% <span class='sub'>(54m)</span></td><td class='ok'>0.42</td><td>730%</td><td class='sub'>-0.35 / 9.6</td><td class='warn'>92.5%</td><td class='warn'>15.6년</td><td class='warn'>89.8%</td><td class='warn'>79.7%</td><td class='danger'>76.8%</td><td><span class='bd bd-warn'>MODERATE</span></td></tr><tr class='bench'><td><b>벤치마크: SPY 단순보유</b></td><td class='pos'>+13.11%</td><td class='danger'>-33.7% <span class='sub'>(23m)</span></td><td class='ok'>0.69</td><td>0%</td><td class='sub'>-0.34 / 16.7</td><td class='pos'>99.1%</td><td class='pos'>5.8년</td><td class='pos'>98.6%</td><td class='pos'>96.2%</td><td class='pos'>95.2%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr><tr class='bench'><td><b>벤치마크: QQQ 단순보유</b></td><td class='pos'>+17.90%</td><td class='danger'>-35.1% <span class='sub'>(23m)</span></td><td class='ok'>0.78</td><td>0%</td><td class='sub'>-0.21 / 10.2</td><td class='pos'>99.6%</td><td class='pos'>4.6년</td><td class='pos'>99.4%</td><td class='pos'>98.1%</td><td class='pos'>97.5%</td><td><span class='bd bd-pass'>CERTIFIED</span></td></tr></tbody>
+    </table>
+    <div class="sub" style="margin-top:5px;">
+      * 우측 상단 <b>[2. CSCV 차트 · 앙상블 해부]</b> 탭에서 12,870회 Logit 분포·성능 저하 산점도·TAA 앙상블 vs 승자독식 생존력 및 DBMF 부록을 확인할 수 있습니다.
     </div>
   </div>
 
-  <div class="note">
-    <b>[통계 해석 가이드]</b>
-    1) <b>PBO (Probability of Backtest Overfitting)</b>는 11년 데이터를 16블록으로 나누어 학습/검증 조합 12,870개를 모두 돌렸을 때, 과거(IS) 1등 전략이 미래(OOS)에서는 중앙값 아래로 추락할 확률입니다. <b>30% 미만이면 과최적화 위험 낮음</b>, 50% 이상이면 과거 성과 추격이 역효과임을 의미합니다.<br />
-    2) <b>DSR (Deflated Sharpe Ratio)</b>은 여러 전략을 탐색한 횟수(N)만큼 요구 샤프비율(SR₀)을 높여 잡은 뒤, 비정규성(왜도·첨도)까지 반영해 전략의 진짜 알파 확률을 계산합니다. <b>유효 독립 실험수(N_eff = 2.0)</b>는 전략 간 평균 상관계수(+0.74)를 반영한 고유값 기반 독립 자유도이며, <b>N=35</b>는 폐기한 전략까지 모두 포함한 초보수적 스트레스 기준입니다.<br />
-    3) <i>본 리포트는 기존 라이브 코어(`Quant Portfolio v1.0`) 코드를 변경하지 않는 독립 검증 모듈입니다.</i>
+  <!-- TAB 2: CSCV 차트 2종 + 앙상블 해부 + 요약/DBMF + 해석 가이드 -->
+  <div id="tab-cscv" class="tab-pane">
+    <div class="grid-2" style="margin-bottom:8px;">
+      <div class="chart-box"><canvas id="logitChart"></canvas></div>
+      <div class="chart-box"><canvas id="scatterChart"></canvas></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="sec-title" style="margin-top:0;">2. CSCV 12,870회 — TAA 앙상블(v2.2) vs 승자독식(Adaptive) OOS 생존력 해부</div>
+        <table>
+          <thead>
+            <tr><th>TAA 후보</th><th>IS 1등 빈도</th><th>OOS 평균샤프</th><th>OOS 하위10%</th><th>OOS 평균순위</th><th>OOS 손실확률</th></tr>
+          </thead>
+          <tbody><tr class='champ'><td><b>TAA_v2.2_Ensemble6</b></td><td>0.7%</td><td class='pos'>0.74</td><td class='warn'>0.40</td><td class='ok'>60.1%</td><td>0.1%</td></tr><tr class='ctrl'><td><b>TAA_Adaptive_3Y</b></td><td>12.2%</td><td class='pos'>0.71</td><td class='warn'>0.37</td><td class='ok'>50.3%</td><td>0.2%</td></tr><tr><td><b>TAA_Bal_T3_Fixed</b></td><td>19.3%</td><td class='pos'>0.73</td><td class='warn'>0.44</td><td class='ok'>55.9%</td><td>0.0%</td></tr><tr><td><b>TAA_Fast_T2</b></td><td>11.7%</td><td class='pos'>0.69</td><td class='warn'>0.32</td><td class='ok'>43.2%</td><td>0.6%</td></tr><tr><td><b>TAA_Fast_T3</b></td><td>20.6%</td><td class='pos'>0.73</td><td class='warn'>0.36</td><td class='ok'>53.9%</td><td>0.3%</td></tr><tr><td><b>TAA_Bal_T2</b></td><td>4.9%</td><td class='pos'>0.70</td><td class='warn'>0.35</td><td class='ok'>42.3%</td><td>0.1%</td></tr><tr><td><b>TAA_Slow_T2</b></td><td>26.6%</td><td class='pos'>0.75</td><td class='warn'>0.41</td><td class='ok'>60.2%</td><td>0.0%</td></tr><tr><td><b>TAA_Slow_T3</b></td><td>3.9%</td><td class='pos'>0.66</td><td class='warn'>0.35</td><td class='ok'>34.1%</td><td>0.2%</td></tr></tbody>
+        </table>
+        <div class="sub" style="margin-top:5px;">
+          * TAA 패밀리 단독 PBO: <b>97.1%</b> | Macro 패밀리 단독 PBO: <b>67.4%</b> (평균 상관계수 +0.74 · 유효 N_eff=2.0)
+        </div>
+      </div>
+      <div class="panel">
+        <div class="sec-title" style="margin-top:0;">3. CSCV 성능 저하(Degradation) 요약 &amp; 부록(DBMF 확장)</div>
+        <table>
+          <thead><tr><th>검증 항목</th><th>측정값</th><th>해석</th></tr></thead>
+          <tbody><tr><td><b>CSCV 전체 풀 PBO</b></td><td class='ok'>93.2%</td><td class='sub'>30% 미만 안전 / 50% 이상 과최적화</td></tr><tr><td><b>CSCV 성능 저하 (IS → OOS)</b></td><td class='ok'>0.93 → 0.53</td><td class='sub'>회귀 기울기 -0.89 (양수일수록 견고)</td></tr><tr><td><b>CSCV OOS 손실 확률</b></td><td class='ok'>0.89%</td><td class='sub'>IS 1등 전략이 OOS 마이너스 샤프 확률</td></tr><tr><td><b>유효 독립 실험수 (N_eff)</b></td><td class='ok'>2.00 / 16개</td><td class='sub'>전략 간 평균 상관계수 +0.74</td></tr><tr><td><b>Core 50:50 vs SPY 부트스트랩</b></td><td class='ok'>샤프 66.3%</td><td class='sub'>칼마 승률 71.2% (2,000회)</td></tr><tr><td><b>부록: Core 80% + DBMF 20%</b></td><td class='ok'>샤프 1.05 · PSR 99.8% · DSR(N=35) 98.8% (2019-05~)</td><td class='sub'>DBMF 상장 이후 구간 별도 점검</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="note">
+      <b>[통계 해석]</b>
+      <b>PBO</b>는 16블록 12,870조합에서 과거(IS) 1등이 미래(OOS) 중앙값 아래로 밀릴 확률입니다(유사 파라미터 간 1등 추격 과최적화 측정).
+      <b>DSR</b>은 다중 탐색 횟수(N)와 왜도·첨도를 보정한 진짜 알파 확률이며, <b>N=35</b>는 폐기 전략까지 모두 포함한 초보수 스트레스 기준입니다.
+      <i>(기존 라이브 코어 비침투 독립 감사 모듈)</i>
+    </div>
   </div>
 </div>
 
 <script>
-const C = {"hist_centers": [-2.88, -2.62, -2.38, -2.12, -1.88, -1.62, -1.38, -1.12, -0.88, -0.62, -0.38, -0.12, 0.12, 0.38, 0.62, 0.88, 1.12, 1.38, 1.62, 1.88, 2.12, 2.38, 2.62, 2.88], "hist_counts": [1888, 0, 0, 3797, 0, 2367, 0, 1825, 1031, 506, 287, 232, 181, 218, 187, 170, 104, 0, 60, 0, 17, 0, 0, 0], "pbo_pct": 92.7, "scatter_pts": [{"x": 0.989, "y": 0.454}, {"x": 0.973, "y": 0.574}, {"x": 1.105, "y": 0.371}, {"x": 1.011, "y": 0.402}, {"x": 1.259, "y": 0.229}, {"x": 0.931, "y": 0.504}, {"x": 1.199, "y": 0.336}, {"x": 0.838, "y": 0.273}, {"x": 1.302, "y": 0.072}, {"x": 1.012, "y": 0.551}, {"x": 1.178, "y": 0.255}, {"x": 0.716, "y": 0.707}, {"x": 0.947, "y": 0.43}, {"x": 1.139, "y": 0.493}, {"x": 1.282, "y": 0.258}, {"x": 0.834, "y": 0.603}, {"x": 0.712, "y": 0.812}, {"x": 0.874, "y": 0.765}, {"x": 0.865, "y": 0.634}, {"x": 0.844, "y": 0.256}, {"x": 1.322, "y": 0.2}, {"x": 1.048, "y": 0.374}, {"x": 1.055, "y": 0.289}, {"x": 0.74, "y": 0.764}, {"x": 0.695, "y": 0.722}, {"x": 0.938, "y": 0.665}, {"x": 0.791, "y": 0.319}, {"x": 1.019, "y": 0.482}, {"x": 1.046, "y": 0.474}, {"x": 1.094, "y": 0.426}, {"x": 0.654, "y": 0.873}, {"x": 0.922, "y": 0.541}, {"x": 1.14, "y": 0.358}, {"x": 1.396, "y": 0.083}, {"x": 0.796, "y": 0.639}, {"x": 1.27, "y": 0.278}, {"x": 1.105, "y": 0.39}, {"x": 0.869, "y": 0.609}, {"x": 0.985, "y": 0.373}, {"x": 0.953, "y": 0.464}, {"x": 0.725, "y": 0.781}, {"x": 0.973, "y": 0.583}, {"x": 0.825, "y": 0.631}, {"x": 0.744, "y": 0.729}, {"x": 1.266, "y": 0.199}, {"x": 0.562, "y": 0.974}, {"x": 0.965, "y": 0.581}, {"x": 0.327, "y": 1.158}, {"x": 1.542, "y": -0.124}, {"x": 0.783, "y": 0.012}, {"x": 0.99, "y": 0.302}, {"x": 0.997, "y": 0.591}, {"x": 0.892, "y": 0.539}, {"x": 0.821, "y": 0.596}, {"x": 0.749, "y": 0.722}, {"x": 1.065, "y": 0.472}, {"x": 1.168, "y": 0.419}, {"x": 0.505, "y": 0.931}, {"x": 0.438, "y": 0.944}, {"x": 0.912, "y": 0.518}, {"x": 0.981, "y": 0.396}, {"x": 0.88, "y": 0.468}, {"x": 1.044, "y": 0.386}, {"x": 1.023, "y": 0.093}, {"x": 1.231, "y": 0.321}, {"x": 0.906, "y": 0.543}, {"x": 0.829, "y": 0.603}, {"x": 1.124, "y": 0.358}, {"x": 0.823, "y": 0.547}, {"x": 0.612, "y": 0.813}, {"x": 0.804, "y": 0.737}, {"x": 0.874, "y": 0.469}, {"x": 0.912, "y": 0.586}, {"x": 1.084, "y": 0.316}, {"x": 1.025, "y": 0.409}, {"x": 1.124, "y": 0.288}, {"x": 1.091, "y": 0.278}, {"x": 0.613, "y": 0.793}, {"x": 1.214, "y": 0.105}, {"x": 1.026, "y": 0.407}, {"x": 0.707, "y": 0.824}, {"x": 1.034, "y": 0.553}, {"x": 0.539, "y": 0.673}, {"x": 0.687, "y": 0.729}, {"x": 0.79, "y": 0.773}, {"x": 0.953, "y": 0.581}, {"x": 1.143, "y": 0.373}, {"x": 0.89, "y": 0.616}, {"x": 0.931, "y": 0.398}, {"x": 0.866, "y": 0.687}, {"x": 0.82, "y": 0.563}, {"x": 0.863, "y": 0.662}, {"x": 0.804, "y": 0.57}, {"x": 0.652, "y": 0.874}, {"x": 0.837, "y": 0.523}, {"x": 0.824, "y": 0.699}, {"x": 0.888, "y": 0.566}, {"x": 0.625, "y": 0.782}, {"x": 0.794, "y": 0.648}, {"x": 1.28, "y": 0.426}, {"x": 0.878, "y": 0.563}, {"x": 0.488, "y": 0.908}, {"x": 1.051, "y": 0.366}, {"x": 0.678, "y": 0.794}, {"x": 0.912, "y": 0.517}, {"x": 0.695, "y": 0.709}, {"x": 0.968, "y": 0.6}, {"x": 1.029, "y": 0.523}, {"x": 0.806, "y": 0.728}, {"x": 1.034, "y": 0.424}, {"x": 0.86, "y": 0.671}, {"x": 0.833, "y": 0.65}, {"x": 0.49, "y": 0.888}, {"x": 1.126, "y": 0.372}, {"x": 1.32, "y": 0.023}, {"x": 0.606, "y": 0.903}, {"x": 0.744, "y": 0.724}, {"x": 0.724, "y": 0.695}, {"x": 0.923, "y": 0.512}, {"x": 1.245, "y": 0.337}, {"x": 0.932, "y": 0.537}, {"x": 1.044, "y": 0.223}, {"x": 0.686, "y": 0.765}, {"x": 1.107, "y": 0.299}, {"x": 0.827, "y": 0.591}, {"x": 0.79, "y": 0.64}, {"x": 1.37, "y": 0.191}, {"x": 0.874, "y": 0.642}, {"x": 0.86, "y": 0.612}, {"x": 0.78, "y": 0.684}, {"x": 0.647, "y": 0.888}, {"x": 0.834, "y": 0.61}, {"x": 0.714, "y": 0.677}, {"x": 0.714, "y": 0.808}, {"x": 0.911, "y": 0.509}, {"x": 1.055, "y": 0.464}, {"x": 0.741, "y": 0.76}, {"x": 1.101, "y": 0.363}, {"x": 0.739, "y": 0.651}, {"x": 1.18, "y": 0.311}, {"x": 0.96, "y": 0.537}, {"x": 0.589, "y": 0.924}, {"x": 1.087, "y": 0.531}, {"x": 0.549, "y": 0.968}, {"x": 1.092, "y": 0.458}, {"x": 1.098, "y": 0.47}, {"x": 1.1, "y": 0.392}, {"x": 0.97, "y": 0.278}, {"x": 0.791, "y": 0.739}, {"x": 0.872, "y": 0.584}, {"x": 0.56, "y": 0.894}, {"x": 0.909, "y": 0.557}, {"x": 0.905, "y": 0.491}, {"x": 1.182, "y": 0.215}, {"x": 0.845, "y": 0.711}, {"x": 1.316, "y": 0.136}, {"x": 0.807, "y": 0.718}, {"x": 1.175, "y": 0.457}, {"x": 1.035, "y": 0.377}, {"x": 1.207, "y": 0.255}, {"x": 1.053, "y": 0.444}, {"x": 0.813, "y": 0.72}, {"x": 1.212, "y": 0.45}, {"x": 0.581, "y": 0.819}, {"x": 0.934, "y": 0.676}, {"x": 0.852, "y": 0.595}, {"x": 0.541, "y": 0.959}, {"x": 1.231, "y": 0.292}, {"x": 0.676, "y": 0.804}, {"x": 0.959, "y": 0.468}, {"x": 0.856, "y": 0.638}, {"x": 0.543, "y": 0.947}, {"x": 1.133, "y": 0.266}, {"x": 0.512, "y": 1.069}, {"x": 1.009, "y": 0.42}, {"x": 0.788, "y": 0.642}, {"x": 1.042, "y": 0.45}, {"x": 1.165, "y": 0.402}, {"x": 1.125, "y": 0.424}, {"x": 0.958, "y": 0.499}, {"x": 1.126, "y": 0.233}, {"x": 0.861, "y": 0.657}, {"x": 0.58, "y": 0.852}, {"x": 0.933, "y": 0.441}, {"x": 1.171, "y": 0.263}, {"x": 1.042, "y": 0.469}, {"x": 0.686, "y": 0.786}, {"x": 0.79, "y": 0.702}, {"x": 0.41, "y": 0.738}, {"x": 1.127, "y": 0.348}, {"x": 0.514, "y": 0.881}, {"x": 1.21, "y": 0.28}, {"x": 0.707, "y": 0.811}, {"x": 1.4, "y": 0.198}, {"x": 0.944, "y": 0.553}, {"x": 0.651, "y": 0.761}, {"x": 0.998, "y": 0.424}, {"x": 0.813, "y": 0.61}, {"x": 0.965, "y": 0.435}, {"x": 0.958, "y": 0.532}, {"x": 0.845, "y": 0.305}, {"x": 0.702, "y": 0.773}, {"x": 0.578, "y": 0.907}, {"x": 1.451, "y": 0.033}, {"x": 1.005, "y": 0.598}, {"x": 0.724, "y": 0.695}, {"x": 1.082, "y": 0.504}, {"x": 1.049, "y": 0.339}, {"x": 1.021, "y": 0.472}, {"x": 0.867, "y": 0.57}, {"x": 0.896, "y": 0.547}, {"x": 0.79, "y": 0.715}, {"x": 1.212, "y": 0.294}, {"x": 1.091, "y": 0.344}, {"x": 1.257, "y": 0.227}, {"x": 0.505, "y": 0.625}, {"x": 1.168, "y": 0.288}, {"x": 0.769, "y": 0.416}, {"x": 0.859, "y": 0.495}, {"x": 0.868, "y": 0.59}, {"x": 0.724, "y": 0.779}, {"x": 1.21, "y": 0.36}, {"x": 1.206, "y": 0.264}, {"x": 1.164, "y": 0.289}, {"x": 0.488, "y": 1.05}, {"x": 0.876, "y": 0.62}, {"x": 1.095, "y": 0.364}, {"x": 1.25, "y": 0.241}, {"x": 0.53, "y": 0.59}, {"x": 0.782, "y": 0.664}, {"x": 0.817, "y": 0.6}, {"x": 0.871, "y": 0.631}, {"x": 1.087, "y": 0.463}, {"x": 0.656, "y": 0.757}, {"x": 1.058, "y": 0.407}, {"x": 0.981, "y": 0.469}, {"x": 0.512, "y": 0.996}, {"x": 1.057, "y": 0.565}, {"x": 0.864, "y": -0.099}, {"x": 0.497, "y": 0.976}, {"x": 1.094, "y": 0.34}, {"x": 1.052, "y": 0.48}, {"x": 1.243, "y": 0.185}, {"x": 1.219, "y": 0.155}, {"x": 0.595, "y": 0.889}, {"x": 0.781, "y": 0.724}, {"x": 0.947, "y": 0.641}, {"x": 0.773, "y": 0.639}, {"x": 1.241, "y": 0.141}, {"x": 1.015, "y": 0.504}, {"x": 1.244, "y": 0.196}, {"x": 0.795, "y": 0.767}, {"x": 1.139, "y": 0.274}, {"x": 0.777, "y": 0.729}, {"x": 0.856, "y": 0.239}, {"x": 1.069, "y": 0.558}, {"x": 0.704, "y": 0.733}, {"x": 1.035, "y": 0.567}, {"x": 1.125, "y": 0.297}, {"x": 0.985, "y": 0.561}, {"x": 0.279, "y": 0.523}, {"x": 0.49, "y": 0.978}, {"x": 0.798, "y": 0.631}, {"x": 0.668, "y": 0.132}, {"x": 0.93, "y": 0.557}, {"x": 0.803, "y": 0.635}, {"x": 0.886, "y": 0.711}, {"x": 0.571, "y": 0.833}, {"x": 0.657, "y": 0.861}, {"x": 1.296, "y": -0.121}, {"x": 0.88, "y": 0.558}, {"x": 0.914, "y": 0.553}, {"x": 0.703, "y": 0.734}, {"x": 1.01, "y": 0.49}, {"x": 0.436, "y": 0.953}, {"x": 0.826, "y": 0.709}, {"x": 0.775, "y": 0.746}, {"x": 1.333, "y": 0.256}, {"x": 0.559, "y": 0.902}, {"x": 1.206, "y": 0.237}, {"x": 1.184, "y": 0.36}, {"x": 0.807, "y": 0.694}, {"x": 0.526, "y": 0.595}, {"x": 0.641, "y": 0.817}, {"x": 1.259, "y": 0.355}, {"x": 0.981, "y": 0.428}, {"x": 0.833, "y": 0.675}, {"x": 1.151, "y": 0.436}, {"x": 1.262, "y": 0.323}, {"x": 0.95, "y": 0.405}, {"x": 1.201, "y": 0.366}, {"x": 1.129, "y": 0.254}, {"x": 0.972, "y": 0.428}, {"x": 0.925, "y": 0.601}, {"x": 1.192, "y": 0.174}, {"x": 0.863, "y": 0.541}, {"x": 1.083, "y": 0.349}, {"x": 1.068, "y": 0.46}, {"x": 1.01, "y": 0.417}, {"x": 0.654, "y": 0.736}, {"x": 0.792, "y": 0.702}, {"x": 0.91, "y": 0.537}, {"x": 0.87, "y": 0.563}, {"x": 0.803, "y": 0.355}, {"x": 0.717, "y": 0.675}, {"x": 1.114, "y": 0.26}, {"x": 1.057, "y": 0.427}, {"x": 0.873, "y": 0.606}, {"x": 0.936, "y": 0.455}, {"x": 0.849, "y": 0.508}, {"x": 0.999, "y": 0.588}, {"x": 0.646, "y": 0.767}, {"x": 0.948, "y": 0.494}, {"x": 0.778, "y": 0.687}, {"x": 0.641, "y": 0.489}, {"x": 1.418, "y": 0.152}, {"x": 1.242, "y": 0.241}, {"x": 0.673, "y": 0.436}, {"x": 0.979, "y": 0.498}, {"x": 1.124, "y": 0.459}, {"x": 1.174, "y": 0.182}, {"x": 0.736, "y": 0.68}, {"x": 1.091, "y": 0.381}, {"x": 0.485, "y": 0.912}, {"x": 1.175, "y": 0.389}, {"x": 0.755, "y": 0.85}, {"x": 0.662, "y": 0.819}, {"x": 1.186, "y": 0.321}, {"x": 1.223, "y": 0.248}, {"x": 1.07, "y": 0.382}, {"x": 0.434, "y": 1.038}, {"x": 0.811, "y": 0.622}, {"x": 1.213, "y": 0.416}, {"x": 0.777, "y": 0.655}, {"x": 0.897, "y": 0.644}, {"x": 0.712, "y": 0.807}, {"x": 0.626, "y": 0.785}, {"x": 0.947, "y": 0.543}, {"x": 0.829, "y": 0.632}, {"x": 0.754, "y": 0.713}, {"x": 1.34, "y": 0.274}, {"x": 0.791, "y": 0.644}, {"x": 1.05, "y": 0.298}, {"x": 1.165, "y": 0.224}, {"x": 0.475, "y": 0.978}, {"x": 0.884, "y": 0.631}, {"x": 0.768, "y": 0.7}, {"x": 0.733, "y": 0.664}, {"x": 1.214, "y": 0.293}, {"x": 1.355, "y": 0.022}, {"x": 0.888, "y": 0.592}, {"x": 0.811, "y": 0.65}, {"x": 1.131, "y": 0.414}, {"x": 0.714, "y": 0.781}, {"x": 1.033, "y": 0.387}, {"x": 1.17, "y": 0.327}, {"x": 0.785, "y": 0.641}, {"x": 1.31, "y": 0.104}, {"x": 1.136, "y": 0.491}, {"x": 0.799, "y": 0.667}, {"x": 1.43, "y": 0.211}, {"x": 0.962, "y": 0.548}, {"x": 0.388, "y": 1.09}, {"x": 0.974, "y": 0.497}, {"x": 1.044, "y": 0.471}, {"x": 0.963, "y": 0.651}, {"x": 1.353, "y": 0.113}, {"x": 0.966, "y": 0.517}, {"x": 1.108, "y": 0.342}, {"x": 0.916, "y": 0.431}, {"x": 1.198, "y": 0.394}, {"x": 1.294, "y": 0.392}, {"x": 0.428, "y": 1.012}, {"x": 0.824, "y": 0.682}, {"x": 0.64, "y": 0.917}, {"x": 1.528, "y": 0.03}, {"x": 0.793, "y": 0.719}, {"x": 0.815, "y": 0.611}, {"x": 1.174, "y": 0.223}, {"x": 1.064, "y": 0.544}, {"x": 0.729, "y": 0.708}, {"x": 0.993, "y": 0.462}, {"x": 1.004, "y": 0.386}, {"x": 1.246, "y": 0.289}, {"x": 0.711, "y": 0.785}, {"x": 0.7, "y": 0.76}, {"x": 0.989, "y": 0.493}, {"x": 0.488, "y": 0.96}, {"x": 0.997, "y": 0.467}, {"x": 0.815, "y": 0.791}, {"x": 1.263, "y": 0.199}, {"x": 1.069, "y": 0.534}, {"x": 0.925, "y": 0.488}, {"x": 1.345, "y": 0.164}, {"x": 0.77, "y": 0.675}, {"x": 0.724, "y": 0.735}, {"x": 0.733, "y": 0.88}, {"x": 0.974, "y": 0.466}, {"x": 0.98, "y": 0.495}, {"x": 0.835, "y": 0.603}, {"x": 1.09, "y": 0.488}, {"x": 0.759, "y": 0.763}, {"x": 0.797, "y": 0.769}, {"x": 0.506, "y": 0.988}, {"x": 0.679, "y": 0.825}, {"x": 0.893, "y": 0.251}, {"x": 0.683, "y": 0.783}, {"x": 0.978, "y": 0.555}, {"x": 1.097, "y": 0.338}, {"x": 0.795, "y": 0.717}, {"x": 1.041, "y": 0.449}, {"x": 0.992, "y": 0.532}, {"x": 1.205, "y": 0.347}, {"x": 0.729, "y": 0.783}, {"x": 0.695, "y": 0.82}, {"x": 1.11, "y": 0.317}, {"x": 1.154, "y": 0.344}, {"x": 0.843, "y": 0.619}, {"x": 0.766, "y": 0.675}, {"x": 0.873, "y": 0.526}, {"x": 0.584, "y": 0.927}, {"x": 1.143, "y": 0.361}, {"x": 0.96, "y": 0.668}, {"x": 0.793, "y": 0.699}, {"x": 1.084, "y": 0.325}, {"x": 0.915, "y": 0.514}, {"x": 0.869, "y": 0.573}, {"x": 0.508, "y": 1.014}, {"x": 0.637, "y": 0.853}, {"x": 0.744, "y": 0.708}, {"x": 0.621, "y": 0.795}, {"x": 0.854, "y": 0.65}, {"x": 0.866, "y": 0.665}, {"x": 0.88, "y": 0.564}, {"x": 1.142, "y": 0.353}, {"x": 1.138, "y": 0.227}, {"x": 1.152, "y": 0.446}, {"x": 1.123, "y": 0.219}, {"x": 0.861, "y": 0.531}, {"x": 1.303, "y": 0.211}, {"x": 0.941, "y": 0.473}, {"x": 0.839, "y": 0.257}, {"x": 1.146, "y": 0.409}, {"x": 0.685, "y": 0.774}, {"x": 0.965, "y": 0.474}, {"x": 1.021, "y": 0.424}, {"x": 0.709, "y": 0.802}, {"x": 1.071, "y": 0.475}, {"x": 1.107, "y": 0.465}, {"x": 0.625, "y": 0.49}], "reg_line": [{"x": 0.279, "y": 1.107}, {"x": 1.542, "y": -0.02}], "slope": -0.89};
+const C = {"hist_centers": [-2.88, -2.62, -2.38, -2.12, -1.88, -1.62, -1.38, -1.12, -0.88, -0.62, -0.38, -0.12, 0.12, 0.38, 0.62, 0.88, 1.12, 1.38, 1.62, 1.88, 2.12, 2.38, 2.62, 2.88], "hist_counts": [1906, 0, 0, 3806, 0, 2384, 0, 1841, 1044, 504, 301, 205, 186, 201, 185, 141, 97, 0, 46, 0, 21, 0, 0, 2], "pbo_pct": 93.2, "scatter_pts": [{"x": 0.989, "y": 0.454}, {"x": 0.973, "y": 0.574}, {"x": 1.105, "y": 0.371}, {"x": 1.011, "y": 0.402}, {"x": 1.259, "y": 0.229}, {"x": 0.931, "y": 0.504}, {"x": 1.199, "y": 0.336}, {"x": 0.838, "y": 0.273}, {"x": 1.302, "y": 0.072}, {"x": 1.012, "y": 0.551}, {"x": 1.178, "y": 0.255}, {"x": 0.716, "y": 0.707}, {"x": 0.947, "y": 0.43}, {"x": 1.139, "y": 0.493}, {"x": 1.282, "y": 0.258}, {"x": 0.834, "y": 0.603}, {"x": 0.712, "y": 0.812}, {"x": 0.874, "y": 0.765}, {"x": 0.865, "y": 0.634}, {"x": 0.844, "y": 0.256}, {"x": 1.322, "y": 0.2}, {"x": 1.048, "y": 0.374}, {"x": 1.055, "y": 0.289}, {"x": 0.74, "y": 0.764}, {"x": 0.695, "y": 0.722}, {"x": 0.938, "y": 0.665}, {"x": 0.791, "y": 0.319}, {"x": 1.019, "y": 0.482}, {"x": 1.046, "y": 0.474}, {"x": 1.094, "y": 0.426}, {"x": 0.654, "y": 0.873}, {"x": 0.922, "y": 0.541}, {"x": 1.14, "y": 0.358}, {"x": 1.396, "y": 0.083}, {"x": 0.796, "y": 0.639}, {"x": 1.27, "y": 0.278}, {"x": 1.105, "y": 0.39}, {"x": 0.869, "y": 0.609}, {"x": 0.985, "y": 0.373}, {"x": 0.953, "y": 0.464}, {"x": 0.725, "y": 0.781}, {"x": 0.973, "y": 0.583}, {"x": 0.825, "y": 0.631}, {"x": 0.744, "y": 0.729}, {"x": 1.266, "y": 0.199}, {"x": 0.562, "y": 0.974}, {"x": 0.965, "y": 0.581}, {"x": 0.327, "y": 1.158}, {"x": 1.542, "y": -0.124}, {"x": 0.783, "y": 0.012}, {"x": 0.99, "y": 0.302}, {"x": 0.997, "y": 0.591}, {"x": 0.892, "y": 0.539}, {"x": 0.821, "y": 0.596}, {"x": 0.749, "y": 0.722}, {"x": 1.065, "y": 0.472}, {"x": 1.168, "y": 0.419}, {"x": 0.505, "y": 0.931}, {"x": 0.438, "y": 0.944}, {"x": 0.912, "y": 0.518}, {"x": 0.981, "y": 0.396}, {"x": 0.88, "y": 0.468}, {"x": 1.044, "y": 0.386}, {"x": 1.023, "y": 0.093}, {"x": 1.231, "y": 0.321}, {"x": 0.906, "y": 0.543}, {"x": 0.829, "y": 0.603}, {"x": 1.124, "y": 0.358}, {"x": 0.823, "y": 0.547}, {"x": 0.612, "y": 0.813}, {"x": 0.804, "y": 0.737}, {"x": 0.874, "y": 0.469}, {"x": 0.912, "y": 0.586}, {"x": 1.084, "y": 0.316}, {"x": 1.025, "y": 0.409}, {"x": 1.124, "y": 0.288}, {"x": 1.091, "y": 0.278}, {"x": 0.613, "y": 0.793}, {"x": 1.214, "y": 0.105}, {"x": 1.026, "y": 0.407}, {"x": 0.707, "y": 0.824}, {"x": 1.034, "y": 0.553}, {"x": 0.539, "y": 0.673}, {"x": 0.687, "y": 0.729}, {"x": 0.797, "y": 0.758}, {"x": 0.953, "y": 0.581}, {"x": 1.143, "y": 0.373}, {"x": 0.89, "y": 0.616}, {"x": 0.931, "y": 0.398}, {"x": 0.856, "y": 0.47}, {"x": 0.82, "y": 0.563}, {"x": 0.863, "y": 0.662}, {"x": 0.804, "y": 0.57}, {"x": 0.652, "y": 0.874}, {"x": 0.837, "y": 0.523}, {"x": 0.824, "y": 0.699}, {"x": 0.888, "y": 0.566}, {"x": 0.625, "y": 0.782}, {"x": 0.794, "y": 0.648}, {"x": 1.28, "y": 0.426}, {"x": 0.878, "y": 0.563}, {"x": 0.488, "y": 0.908}, {"x": 1.051, "y": 0.366}, {"x": 0.678, "y": 0.794}, {"x": 0.912, "y": 0.517}, {"x": 0.695, "y": 0.709}, {"x": 0.968, "y": 0.6}, {"x": 1.029, "y": 0.523}, {"x": 0.806, "y": 0.728}, {"x": 1.034, "y": 0.424}, {"x": 0.86, "y": 0.671}, {"x": 0.833, "y": 0.65}, {"x": 0.49, "y": 0.888}, {"x": 1.126, "y": 0.372}, {"x": 1.32, "y": 0.023}, {"x": 0.606, "y": 0.903}, {"x": 0.744, "y": 0.724}, {"x": 0.724, "y": 0.695}, {"x": 0.923, "y": 0.512}, {"x": 1.245, "y": 0.337}, {"x": 0.932, "y": 0.537}, {"x": 1.044, "y": 0.223}, {"x": 0.686, "y": 0.765}, {"x": 1.107, "y": 0.299}, {"x": 0.827, "y": 0.591}, {"x": 0.79, "y": 0.64}, {"x": 1.37, "y": 0.191}, {"x": 0.874, "y": 0.642}, {"x": 0.86, "y": 0.612}, {"x": 0.78, "y": 0.684}, {"x": 0.647, "y": 0.888}, {"x": 0.834, "y": 0.61}, {"x": 0.714, "y": 0.677}, {"x": 0.714, "y": 0.808}, {"x": 0.911, "y": 0.509}, {"x": 1.055, "y": 0.464}, {"x": 0.741, "y": 0.76}, {"x": 1.101, "y": 0.363}, {"x": 0.739, "y": 0.651}, {"x": 1.18, "y": 0.311}, {"x": 0.96, "y": 0.537}, {"x": 0.589, "y": 0.924}, {"x": 1.087, "y": 0.531}, {"x": 0.549, "y": 0.968}, {"x": 1.092, "y": 0.458}, {"x": 1.098, "y": 0.47}, {"x": 1.1, "y": 0.392}, {"x": 0.97, "y": 0.278}, {"x": 0.791, "y": 0.739}, {"x": 0.872, "y": 0.584}, {"x": 0.56, "y": 0.894}, {"x": 0.909, "y": 0.557}, {"x": 0.905, "y": 0.491}, {"x": 1.182, "y": 0.215}, {"x": 0.845, "y": 0.711}, {"x": 1.316, "y": 0.136}, {"x": 0.807, "y": 0.718}, {"x": 1.175, "y": 0.457}, {"x": 1.035, "y": 0.377}, {"x": 1.207, "y": 0.255}, {"x": 1.053, "y": 0.445}, {"x": 0.813, "y": 0.72}, {"x": 1.212, "y": 0.45}, {"x": 0.581, "y": 0.819}, {"x": 0.934, "y": 0.676}, {"x": 0.851, "y": 0.595}, {"x": 0.541, "y": 0.959}, {"x": 1.231, "y": 0.292}, {"x": 0.676, "y": 0.804}, {"x": 0.959, "y": 0.468}, {"x": 0.856, "y": 0.638}, {"x": 0.543, "y": 0.947}, {"x": 1.133, "y": 0.266}, {"x": 0.512, "y": 1.069}, {"x": 1.009, "y": 0.42}, {"x": 0.788, "y": 0.642}, {"x": 1.042, "y": 0.45}, {"x": 1.165, "y": 0.402}, {"x": 1.125, "y": 0.424}, {"x": 0.958, "y": 0.499}, {"x": 1.126, "y": 0.233}, {"x": 0.861, "y": 0.657}, {"x": 0.58, "y": 0.852}, {"x": 0.933, "y": 0.441}, {"x": 1.171, "y": 0.263}, {"x": 1.042, "y": 0.469}, {"x": 0.686, "y": 0.786}, {"x": 0.79, "y": 0.702}, {"x": 0.41, "y": 0.738}, {"x": 1.109, "y": 0.292}, {"x": 0.514, "y": 0.881}, {"x": 1.21, "y": 0.28}, {"x": 0.707, "y": 0.811}, {"x": 1.4, "y": 0.198}, {"x": 0.944, "y": 0.553}, {"x": 0.651, "y": 0.761}, {"x": 0.998, "y": 0.424}, {"x": 0.813, "y": 0.61}, {"x": 0.965, "y": 0.435}, {"x": 0.958, "y": 0.532}, {"x": 0.845, "y": 0.305}, {"x": 0.702, "y": 0.773}, {"x": 0.578, "y": 0.907}, {"x": 1.451, "y": 0.033}, {"x": 1.005, "y": 0.598}, {"x": 0.724, "y": 0.695}, {"x": 1.082, "y": 0.504}, {"x": 1.049, "y": 0.339}, {"x": 1.021, "y": 0.472}, {"x": 0.867, "y": 0.57}, {"x": 0.896, "y": 0.547}, {"x": 0.79, "y": 0.715}, {"x": 1.212, "y": 0.294}, {"x": 1.091, "y": 0.344}, {"x": 1.257, "y": 0.227}, {"x": 0.505, "y": 0.625}, {"x": 1.168, "y": 0.288}, {"x": 0.769, "y": 0.416}, {"x": 0.859, "y": 0.495}, {"x": 0.868, "y": 0.59}, {"x": 0.724, "y": 0.779}, {"x": 1.21, "y": 0.36}, {"x": 1.206, "y": 0.264}, {"x": 1.164, "y": 0.289}, {"x": 0.488, "y": 1.05}, {"x": 0.876, "y": 0.62}, {"x": 1.095, "y": 0.364}, {"x": 1.25, "y": 0.241}, {"x": 0.53, "y": 0.59}, {"x": 0.782, "y": 0.664}, {"x": 0.817, "y": 0.6}, {"x": 0.871, "y": 0.631}, {"x": 1.087, "y": 0.463}, {"x": 0.656, "y": 0.757}, {"x": 1.058, "y": 0.407}, {"x": 0.981, "y": 0.469}, {"x": 0.512, "y": 0.996}, {"x": 1.057, "y": 0.565}, {"x": 0.864, "y": -0.099}, {"x": 0.497, "y": 0.976}, {"x": 1.094, "y": 0.34}, {"x": 1.052, "y": 0.48}, {"x": 1.243, "y": 0.185}, {"x": 1.219, "y": 0.155}, {"x": 0.595, "y": 0.889}, {"x": 0.781, "y": 0.724}, {"x": 0.947, "y": 0.641}, {"x": 0.773, "y": 0.639}, {"x": 1.241, "y": 0.141}, {"x": 1.015, "y": 0.504}, {"x": 1.244, "y": 0.196}, {"x": 0.784, "y": 0.715}, {"x": 1.139, "y": 0.274}, {"x": 0.777, "y": 0.729}, {"x": 0.856, "y": 0.239}, {"x": 1.069, "y": 0.558}, {"x": 0.704, "y": 0.733}, {"x": 1.035, "y": 0.567}, {"x": 1.125, "y": 0.297}, {"x": 0.985, "y": 0.561}, {"x": 0.279, "y": 0.523}, {"x": 0.49, "y": 0.978}, {"x": 0.798, "y": 0.631}, {"x": 0.668, "y": 0.132}, {"x": 0.93, "y": 0.557}, {"x": 0.803, "y": 0.635}, {"x": 0.886, "y": 0.711}, {"x": 0.571, "y": 0.833}, {"x": 0.657, "y": 0.861}, {"x": 1.296, "y": -0.121}, {"x": 0.88, "y": 0.558}, {"x": 0.914, "y": 0.553}, {"x": 0.703, "y": 0.734}, {"x": 1.01, "y": 0.49}, {"x": 0.436, "y": 0.953}, {"x": 0.826, "y": 0.709}, {"x": 0.775, "y": 0.746}, {"x": 1.333, "y": 0.256}, {"x": 0.559, "y": 0.902}, {"x": 1.206, "y": 0.237}, {"x": 1.184, "y": 0.36}, {"x": 0.807, "y": 0.694}, {"x": 0.526, "y": 0.595}, {"x": 0.641, "y": 0.817}, {"x": 1.259, "y": 0.355}, {"x": 0.981, "y": 0.428}, {"x": 0.833, "y": 0.675}, {"x": 1.151, "y": 0.436}, {"x": 1.262, "y": 0.323}, {"x": 0.95, "y": 0.405}, {"x": 1.198, "y": 0.409}, {"x": 1.129, "y": 0.254}, {"x": 0.972, "y": 0.428}, {"x": 0.925, "y": 0.601}, {"x": 1.192, "y": 0.174}, {"x": 0.863, "y": 0.541}, {"x": 1.083, "y": 0.349}, {"x": 1.068, "y": 0.46}, {"x": 1.01, "y": 0.417}, {"x": 0.654, "y": 0.736}, {"x": 0.792, "y": 0.702}, {"x": 0.91, "y": 0.537}, {"x": 0.87, "y": 0.563}, {"x": 0.803, "y": 0.355}, {"x": 0.717, "y": 0.675}, {"x": 1.114, "y": 0.26}, {"x": 1.057, "y": 0.427}, {"x": 0.873, "y": 0.606}, {"x": 0.936, "y": 0.455}, {"x": 0.849, "y": 0.508}, {"x": 0.999, "y": 0.588}, {"x": 0.646, "y": 0.767}, {"x": 0.948, "y": 0.494}, {"x": 0.778, "y": 0.687}, {"x": 0.641, "y": 0.489}, {"x": 1.391, "y": 0.205}, {"x": 1.242, "y": 0.241}, {"x": 0.673, "y": 0.436}, {"x": 0.979, "y": 0.498}, {"x": 1.124, "y": 0.459}, {"x": 1.174, "y": 0.182}, {"x": 0.736, "y": 0.68}, {"x": 1.091, "y": 0.381}, {"x": 0.485, "y": 0.912}, {"x": 1.175, "y": 0.389}, {"x": 0.755, "y": 0.85}, {"x": 0.662, "y": 0.819}, {"x": 1.186, "y": 0.321}, {"x": 1.223, "y": 0.248}, {"x": 1.07, "y": 0.382}, {"x": 0.434, "y": 1.038}, {"x": 0.811, "y": 0.622}, {"x": 1.213, "y": 0.416}, {"x": 0.777, "y": 0.655}, {"x": 0.876, "y": 0.468}, {"x": 0.712, "y": 0.807}, {"x": 0.626, "y": 0.785}, {"x": 0.947, "y": 0.543}, {"x": 0.829, "y": 0.632}, {"x": 0.754, "y": 0.713}, {"x": 1.34, "y": 0.274}, {"x": 0.791, "y": 0.644}, {"x": 1.05, "y": 0.298}, {"x": 1.165, "y": 0.224}, {"x": 0.48, "y": 1.048}, {"x": 0.884, "y": 0.631}, {"x": 0.768, "y": 0.7}, {"x": 0.733, "y": 0.664}, {"x": 1.214, "y": 0.293}, {"x": 1.355, "y": 0.022}, {"x": 0.888, "y": 0.592}, {"x": 0.811, "y": 0.65}, {"x": 1.131, "y": 0.414}, {"x": 0.714, "y": 0.781}, {"x": 1.033, "y": 0.387}, {"x": 1.17, "y": 0.327}, {"x": 0.785, "y": 0.641}, {"x": 1.31, "y": 0.104}, {"x": 1.136, "y": 0.491}, {"x": 0.799, "y": 0.667}, {"x": 1.43, "y": 0.211}, {"x": 0.962, "y": 0.548}, {"x": 0.388, "y": 1.09}, {"x": 0.974, "y": 0.497}, {"x": 1.044, "y": 0.471}, {"x": 0.963, "y": 0.651}, {"x": 1.353, "y": 0.113}, {"x": 0.966, "y": 0.517}, {"x": 1.108, "y": 0.342}, {"x": 0.916, "y": 0.431}, {"x": 1.198, "y": 0.394}, {"x": 1.294, "y": 0.392}, {"x": 0.428, "y": 1.012}, {"x": 0.824, "y": 0.682}, {"x": 0.64, "y": 0.917}, {"x": 1.528, "y": 0.03}, {"x": 0.793, "y": 0.719}, {"x": 0.815, "y": 0.611}, {"x": 1.174, "y": 0.223}, {"x": 1.064, "y": 0.544}, {"x": 0.729, "y": 0.708}, {"x": 0.993, "y": 0.462}, {"x": 1.004, "y": 0.386}, {"x": 1.246, "y": 0.289}, {"x": 0.711, "y": 0.785}, {"x": 0.7, "y": 0.76}, {"x": 0.989, "y": 0.493}, {"x": 0.488, "y": 0.96}, {"x": 0.997, "y": 0.467}, {"x": 0.815, "y": 0.791}, {"x": 1.263, "y": 0.199}, {"x": 1.069, "y": 0.534}, {"x": 0.925, "y": 0.488}, {"x": 1.345, "y": 0.165}, {"x": 0.77, "y": 0.675}, {"x": 0.724, "y": 0.735}, {"x": 0.733, "y": 0.88}, {"x": 0.974, "y": 0.466}, {"x": 0.98, "y": 0.495}, {"x": 0.835, "y": 0.603}, {"x": 1.085, "y": 0.531}, {"x": 0.759, "y": 0.763}, {"x": 0.79, "y": 0.82}, {"x": 0.506, "y": 0.988}, {"x": 0.679, "y": 0.825}, {"x": 0.893, "y": 0.251}, {"x": 0.683, "y": 0.783}, {"x": 0.978, "y": 0.555}, {"x": 1.097, "y": 0.338}, {"x": 0.795, "y": 0.717}, {"x": 1.041, "y": 0.449}, {"x": 0.992, "y": 0.532}, {"x": 1.205, "y": 0.347}, {"x": 0.729, "y": 0.783}, {"x": 0.695, "y": 0.82}, {"x": 1.11, "y": 0.317}, {"x": 1.154, "y": 0.344}, {"x": 0.843, "y": 0.619}, {"x": 0.766, "y": 0.675}, {"x": 0.873, "y": 0.526}, {"x": 0.584, "y": 0.927}, {"x": 1.143, "y": 0.361}, {"x": 0.96, "y": 0.668}, {"x": 0.793, "y": 0.699}, {"x": 1.084, "y": 0.325}, {"x": 0.915, "y": 0.514}, {"x": 0.869, "y": 0.573}, {"x": 0.508, "y": 1.014}, {"x": 0.637, "y": 0.853}, {"x": 0.744, "y": 0.708}, {"x": 0.621, "y": 0.795}, {"x": 0.854, "y": 0.65}, {"x": 0.866, "y": 0.664}, {"x": 0.88, "y": 0.564}, {"x": 1.142, "y": 0.353}, {"x": 1.138, "y": 0.227}, {"x": 1.152, "y": 0.446}, {"x": 1.123, "y": 0.219}, {"x": 0.861, "y": 0.531}, {"x": 1.303, "y": 0.211}, {"x": 0.941, "y": 0.473}, {"x": 0.839, "y": 0.257}, {"x": 1.146, "y": 0.409}, {"x": 0.685, "y": 0.774}, {"x": 0.965, "y": 0.474}, {"x": 1.021, "y": 0.424}, {"x": 0.709, "y": 0.802}, {"x": 1.071, "y": 0.475}, {"x": 1.099, "y": 0.507}, {"x": 0.625, "y": 0.49}], "reg_line": [{"x": 0.279, "y": 1.106}, {"x": 1.542, "y": -0.02}], "slope": -0.89};
+let chartsRendered = false;
+let logitChartInst = null;
+let scatterChartInst = null;
 
-new Chart(document.getElementById('logitChart'), {
-  type: 'bar',
-  data: {
-    labels: C.hist_centers,
-    datasets: [{
-      label: 'CSCV OOS 순위 Logit 분포 (λ ≤ 0 빨간색 = 과최적화 구간)',
-      data: C.hist_counts,
-      backgroundColor: C.hist_centers.map(v => v <= 0 ? 'rgba(255, 123, 114, 0.72)' : 'rgba(63, 185, 80, 0.72)'),
-      borderWidth: 0
-    }]
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    plugins: {
-      title: { display: true, text: 'CSCV OOS 순위 Logit(λ) 분포 — 빨간 면적 = PBO (' + C.pbo_pct + '%)', color: '#c9d1d9', font: { size: 11 } },
-      legend: { display: false }
-    },
-    scales: {
-      x: { ticks: { color: '#8b949e', font: { size: 9 }, maxTicksLimit: 9 }, grid: { color: '#262626' } },
-      y: { ticks: { color: '#8b949e', font: { size: 9 } }, grid: { color: '#262626' } }
-    }
+function ensureCharts() {
+  if (chartsRendered) {
+    if (logitChartInst) logitChartInst.resize();
+    if (scatterChartInst) scatterChartInst.resize();
+    return;
   }
-});
+  chartsRendered = true;
 
-new Chart(document.getElementById('scatterChart'), {
-  type: 'scatter',
-  data: {
-    datasets: [
-      {
-        label: 'IS 1등의 IS vs OOS 샤프 (450 샘플)',
-        data: C.scatter_pts,
-        backgroundColor: 'rgba(88, 166, 255, 0.45)',
-        pointRadius: 2.3
+  logitChartInst = new Chart(document.getElementById('logitChart'), {
+    type: 'bar',
+    data: {
+      labels: C.hist_centers,
+      datasets: [{
+        label: 'CSCV OOS 순위 Logit 분포 (λ ≤ 0 빨간색 = 과최적화 구간)',
+        data: C.hist_counts,
+        backgroundColor: C.hist_centers.map(v => v <= 0 ? 'rgba(255, 123, 114, 0.72)' : 'rgba(63, 185, 80, 0.72)'),
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        title: { display: true, text: 'CSCV OOS 순위 Logit(λ) 분포 — 빨간 면적 = PBO (' + C.pbo_pct + '%)', color: '#c9d1d9', font: { size: 10.5 } },
+        legend: { display: false }
       },
-      {
-        label: '회귀 추세선 (기울기 ' + C.slope + ')',
-        type: 'line',
-        data: C.reg_line,
-        borderColor: '#ffa657',
-        borderWidth: 2,
-        pointRadius: 0
+      scales: {
+        x: { ticks: { color: '#8b949e', font: { size: 9 }, maxTicksLimit: 9 }, grid: { color: '#262626' } },
+        y: { ticks: { color: '#8b949e', font: { size: 9 } }, grid: { color: '#262626' } }
       }
-    ]
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    plugins: {
-      title: { display: true, text: 'IS 샤프 vs OOS 샤프 성능 저하 (Degradation)', color: '#c9d1d9', font: { size: 11 } },
-      legend: { labels: { color: '#c9d1d9', font: { size: 9.5 }, boxWidth: 10 } }
-    },
-    scales: {
-      x: { title: { display: true, text: 'In-Sample Sharpe', color: '#8b949e', font: { size: 9.5 } }, ticks: { color: '#8b949e', font: { size: 9 } }, grid: { color: '#262626' } },
-      y: { title: { display: true, text: 'Out-of-Sample Sharpe', color: '#8b949e', font: { size: 9.5 } }, ticks: { color: '#8b949e', font: { size: 9 } }, grid: { color: '#262626' } }
     }
+  });
+
+  scatterChartInst = new Chart(document.getElementById('scatterChart'), {
+    type: 'scatter',
+    data: {
+      datasets: [
+        {
+          label: 'IS 1등의 IS vs OOS 샤프 (450 샘플)',
+          data: C.scatter_pts,
+          backgroundColor: 'rgba(88, 166, 255, 0.45)',
+          pointRadius: 2.2
+        },
+        {
+          label: '회귀 추세선 (기울기 ' + C.slope + ')',
+          type: 'line',
+          data: C.reg_line,
+          borderColor: '#ffa657',
+          borderWidth: 2,
+          pointRadius: 0
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        title: { display: true, text: 'IS 샤프 vs OOS 샤프 성능 저하 (Degradation)', color: '#c9d1d9', font: { size: 10.5 } },
+        legend: { labels: { color: '#c9d1d9', font: { size: 9.2 }, boxWidth: 10 } }
+      },
+      scales: {
+        x: { title: { display: true, text: 'In-Sample Sharpe', color: '#8b949e', font: { size: 9 } }, ticks: { color: '#8b949e', font: { size: 9 } }, grid: { color: '#262626' } },
+        y: { title: { display: true, text: 'Out-of-Sample Sharpe', color: '#8b949e', font: { size: 9 } }, ticks: { color: '#8b949e', font: { size: 9 } }, grid: { color: '#262626' } }
+      }
+    }
+  });
+}
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  btn.classList.add('active');
+  if (tabId === 'tab-cscv') {
+    requestAnimationFrame(ensureCharts);
   }
-});
+}
 </script>
 </body>
 </html>
