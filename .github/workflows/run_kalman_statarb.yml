@@ -1,0 +1,32 @@
+name: Run Quant StatArb v1.0 (Kalman Filter ETF Pairs)
+
+on:
+  schedule:
+    - cron: '25 23 * * 1-5'   # 화~토 08:25 KST (미국장 마감 후 자동 갱신 & 시그널 봉인)
+  workflow_dispatch:          # Actions 탭에서 즉시 수동 실행
+
+permissions:
+  contents: write
+
+jobs:
+  run-kalman-statarb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install yfinance pandas numpy scipy statsmodels
+      - name: Run Kalman Filter StatArb Engine
+        run: python kalman_pairs_statarb.py
+      - name: Commit & Push StatArb Report & Log
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/kalman_statarb_report.html kalman_statarb_summary.json statarb_signals_log.csv
+          if ! git diff --staged --quiet; then
+            git commit -m "Update Quant StatArb v1.0 Kalman pairs report & sealed log"
+            git pull --rebase
+            git push
+          fi
