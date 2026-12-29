@@ -1,0 +1,32 @@
+name: Run TAA v2.3-exp Benchmark (skfolio HRP/HERC & Canary)
+
+on:
+  schedule:
+    - cron: '20 0 1-7 * 6'   # 매월 첫째 주 토요일 09:20 KST 정기 갱신
+  workflow_dispatch:         # Actions 탭에서 즉시 수동 실행
+
+permissions:
+  contents: write
+
+jobs:
+  benchmark-taa-v23:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install yfinance pandas numpy scipy skfolio
+      - name: Run TAA v2.3-exp Benchmark
+        run: python benchmark_taa_v23_exp.py
+      - name: Commit & Push Benchmark Report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/taa_v23_benchmark.html taa_v23_benchmark_summary.csv taa_v23_benchmark_summary.json
+          if ! git diff --staged --quiet; then
+            git commit -m "Update TAA v2.3-exp skfolio HRP/HERC & Canary benchmark"
+            git pull --rebase
+            git push
+          fi
