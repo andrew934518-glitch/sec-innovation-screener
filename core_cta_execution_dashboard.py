@@ -1,13 +1,8 @@
 """
 Quant Portfolio v1.1 — Core 80% (한투 ISA) + Managed Futures 20% (토스 직투: DBMF 10% + CTA 10%)
 2계좌 통합 실전 주문 대시보드 & 2단 계층형 밴드 검증 엔진
-- 기존 동결 코어(Quant Portfolio v1.0) 비침투 독립 실행
-- 핵심 기능:
-    1) TAA v2.2 (Ensemble_All6) + Macro v1.1 Monthly 50:50 실시간 목표 비중 산출
-    2) 실시간 USD/KRW 환율 + 14종 ETF 현재가 기반 2계좌(ISA 80% / 토스 20%) 인터랙티브 주문 계산기
-    3) 2단 계층형 밴드 백테스트 (계좌 간 ±5%p · 계좌 내 ±5%p · 편도 10bp/20bp + 환전 10bp)
-    4) 2022-03~ 실측 구간 & 2019-06~ 확장 구간(DBMF→DBMF+CTA) 정면 비교 + 60거래일 절단 테스트
-    5) 월말 실전 시그널 봉인 로그 (core_cta_v11_signals_log.csv) 자동 누적
+- 기존 동결 코어(Quant Portfolio v1.0: TAA v2.2 + Macro v1.1 Monthly) 로직·국내 ETF 코드 100% 동기화
+- Pandas 3.0 Copy-on-Write 호환 (모든 NumPy 변환에 copy=True 적용)
 - 출력: docs/core_cta_v11_dashboard.html, core_cta_v11_summary.json, core_cta_v11_signals_log.csv
 """
 
@@ -27,7 +22,6 @@ logging.getLogger("yfinance").setLevel(logging.CRITICAL)
 KST = timezone(timedelta(hours=9))
 
 FETCH_START = "2013-06-01"
-CORE_EVAL_START = "2015-01-02"
 EXT_EVAL_START = "2019-06-03"       # DBMF 상장 이후 확장 구간 (2022-03 전 DBMF 20%, 이후 DBMF10+CTA10)
 COST_10BPS = 0.0010                 # 기본 편도 10bps
 COST_20BPS = 0.0020                 # 스트레스 편도 20bps
@@ -48,26 +42,29 @@ TAA_SUB_SPECS = [
     ("Slow_T2", (63, 126, 252), 2),
     ("Slow_T3", (63, 126, 252), 3),
 ]
-MACRO_ASSETS = ["SPY", "XLP", "GLD", "TLT", "IEF", "UUP", "HYG", "DBC", "SHY"]
-CORE_TRADE_ASSETS = list(dict.fromkeys(TAA_RISK + MACRO_ASSETS))
+MACRO_ASSETS = ["SPY", "XLP", "HYG", "IEF", "TLT", "GLD", "DBC", "UUP", "SHY"]
+CORE_TRADE_ASSETS = [
+    "SPY", "QQQ", "EWY", "EFA", "XLP", "HYG",
+    "IEF", "TLT", "GLD", "DBC", "UUP", "SHY",
+]
 CORE_FETCH_TICKERS = list(dict.fromkeys(CORE_TRADE_ASSETS + ["XLY", "TIP", "^VIX", "^VIX3M"]))
 
-# 한투 ISA 국내 상장 ETF 대응 매핑 (참고용 가이드)
+# 기존 실전 quant_portfolio_pipeline.py와 100% 일치하는 환노출 6자리 코드 매핑
 ISA_ETF_MAP = {
-    "SPY": ("미국 S&P500", "TIGER/KODEX 미국S&P500"),
-    "QQQ": ("미국 나스닥100", "TIGER/KODEX 미국나스닥100"),
-    "EWY": ("한국 대형주", "KODEX 200 / TIGER 200"),
-    "EFA": ("선진국(미국제외)", "KODEX 선진국MSCI World"),
-    "GLD": ("금 현물", "ACE KRX금현물"),
-    "TLT": ("미국 30년 국채", "ACE/TIGER 미국30년국채액티브"),
-    "IEF": ("미국 10년 국채", "KODEX 미국채10년선물"),
-    "XLP": ("미국 필수소비재", "TIGER 미국필수소비재 / 배당다우존스"),
-    "UUP": ("미국 달러지수", "KODEX 미국달러선물"),
-    "HYG": ("미국 하이일드", "RISE/KODEX 미국하이일드액티브"),
-    "DBC": ("원자재 바스켓", "KODEX 구리/원유선물 또는 금 대체"),
-    "SHY": ("미국 초단기채(현금)", "TIGER 미국달러SOFR금리액티브 (추천)"),
-    "DBMF": ("멀티애셋 추세추종 CTA", "토스 직투: DBMF (iMGP DBi)"),
-    "CTA": ("비주식 선물 추세추종", "토스 직투: CTA (Simplify)"),
+    "SPY": ("미국 대형주 (S&P 500)", "TIGER 미국S&P500 (360750) / KODEX (379800)"),
+    "QQQ": ("미국 기술주 (Nasdaq 100)", "TIGER 미국나스닥100 (133690)"),
+    "EWY": ("한국 주식 (MSCI Korea)", "KODEX 200 (069500)"),
+    "EFA": ("미국 제외 선진국", "KODEX MSCI선진국 (251350)"),
+    "XLP": ("미국 필수소비재 (방어)", "KODEX 미국S&P500필수소비재 (453630)"),
+    "HYG": ("미국 하이일드 채권", "KODEX iShares미국하이일드액티브 (468380)"),
+    "IEF": ("미국 중기국채 (7~10Y)", "ACE 미국10년국채액티브 (0085P0, 환노출)"),
+    "TLT": ("미국 장기국채 (20Y+)", "ACE 미국30년국채액티브 (476760, 환노출)"),
+    "GLD": ("금 현물 (인플레 헤지)", "SOL 국제금 (0066W0)"),
+    "DBC": ("글로벌 원자재", "원자재 ETF / 직접 매수 (DBC)"),
+    "UUP": ("미국 달러 지수 (긴축방어)", "KODEX 미국달러선물 (261240)"),
+    "SHY": ("미국 초단기국채 (현금)", "TIGER 미국초단기(3개월이하)국채 (0046A0)"),
+    "DBMF": ("멀티애셋 추세추종 CTA", "토스 직투: DBMF (iMGP DBi Managed Futures)"),
+    "CTA": ("비주식 선물 추세추종", "토스 직투: CTA (Simplify Managed Futures)"),
 }
 
 OUT_HTML = Path("docs/core_cta_v11_dashboard.html")
@@ -110,7 +107,11 @@ def download_all_data() -> tuple[pd.DataFrame, pd.Series, pd.Series, float]:
         try:
             raw = yf.download(failed, start=FETCH_START, auto_adjust=True, threads=False, progress=False)
             if raw is not None and not raw.empty:
-                cdf = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw[["Close"]].rename(columns={"Close": failed[0]})
+                cdf = (
+                    raw["Close"]
+                    if isinstance(raw.columns, pd.MultiIndex)
+                    else raw[["Close"]].rename(columns={"Close": failed[0]})
+                )
                 if cdf.index.tz is not None:
                     cdf.index = cdf.index.tz_localize(None)
                 cdf.index = cdf.index.normalize()
@@ -134,9 +135,9 @@ def download_all_data() -> tuple[pd.DataFrame, pd.Series, pd.Series, float]:
         core_px[sym] = series_map[sym].reindex(master_idx).ffill(limit=5) if sym in series_map else np.nan
 
     if core_px["^VIX"].isna().all():
-        core_px["^VIX"] = 18.0
+        core_px["^VIX"] = core_px["SPY"].pct_change().rolling(20).std() * np.sqrt(252) * 100.0
     if core_px["^VIX3M"].isna().all():
-        core_px["^VIX3M"] = 19.0
+        core_px["^VIX3M"] = core_px["^VIX"].rolling(60).mean()
     core_px["^VIX"] = core_px["^VIX"].ffill().bfill()
     core_px["^VIX3M"] = core_px["^VIX3M"].ffill().bfill()
     core_px = core_px.dropna(subset=req)
@@ -156,13 +157,43 @@ def download_all_data() -> tuple[pd.DataFrame, pd.Series, pd.Series, float]:
     return core_px, dbmf_s, cta_s, usdkrw
 
 
-# ======================== Core 50:50 (TAA v2.2 + Macro v1.1 Monthly) ========================
-def compute_core_weights_at(px: pd.DataFrame, daily_ret: pd.DataFrame, i: int) -> tuple[dict[str, float], dict[str, float], dict[str, float]]:
-    """특정 인덱스 i 종가 기준 TAA v2.2, Macro v1.1, Core 50:50 목표 비중 산출."""
-    px_h = px.iloc[: i + 1]
-    vols = daily_ret[TAA_RISK].iloc[max(0, i - 59) : i + 1].std(ddof=1).replace(0, np.nan).fillna(0.01)
+# ======================== Core 50:50 (실전 quant_portfolio_pipeline.py 100% 동일 로직) ========================
+def _norm_w(alloc: dict[str, float]) -> dict[str, float]:
+    w = {s: float(alloc.get(s, 0.0)) for s in CORE_TRADE_ASSETS}
+    tot = sum(w.values())
+    return {k: v / tot for k, v in w.items()} if tot > 0 else w
 
+
+def compute_macro_indicators(px: pd.DataFrame) -> pd.DataFrame:
+    """엄격 유한창 인과 계산 — 60일 절단 테스트 100% 불변."""
+    ind = pd.DataFrame(index=px.index)
+    ind["vix"] = px["^VIX"]
+    ind["vix3m"] = px["^VIX3M"]
+    ind["vix_ratio5"] = (ind["vix"] / ind["vix3m"].replace(0.0, np.nan)).rolling(5).mean()
+    ind["rv20"] = px["SPY"].pct_change().rolling(20).std() * np.sqrt(252) * 100.0
+    ind["vrp5"] = (ind["vix"] - ind["rv20"]).rolling(5).mean()
+
+    ind["cred"] = px["HYG"] / px["IEF"]
+    ind["cred_ma60"] = ind["cred"].rolling(60).mean()
+    ind["cyc"] = px["XLY"] / px["XLP"]
+    ind["cyc_ma60"] = ind["cyc"].rolling(60).mean()
+    ind["infl"] = px["TIP"] / px["IEF"]
+    ind["infl_ma60"] = ind["infl"].rolling(60).mean()
+
+    ind["tlt_ma60"] = px["TLT"].rolling(60).mean()
+    ind["ief_ma60"] = px["IEF"].rolling(60).mean()
+    ind["dbc_ma60"] = px["DBC"].rolling(60).mean()
+    ind["uup_ma60"] = px["UUP"].rolling(60).mean()
+    return ind
+
+
+def compute_core_weights_at(
+    px: pd.DataFrame, ind: pd.DataFrame, i: int
+) -> tuple[dict[str, float], dict[str, float], dict[str, float], dict[str, str]]:
+    """시점 i 종가 기준 실전 TAA v2.2 + Macro v1.1 + Core 50:50 목표 비중 산출."""
+    px_h = px[TAA_RISK + ["SHY"]].iloc[: i + 1]
     w_taa = {s: 0.0 for s in CORE_TRADE_ASSETS}
+
     for _, lbs, top_k in TAA_SUB_SPECS:
         mom = {
             sym: float(np.mean([px_h[sym].iloc[-1] / px_h[sym].iloc[-1 - lb] - 1.0 for lb in lbs]))
@@ -173,80 +204,91 @@ def compute_core_weights_at(px: pd.DataFrame, daily_ret: pd.DataFrame, i: int) -
         w = {s: 0.0 for s in CORE_TRADE_ASSETS}
         w["SHY"] = (top_k - len(passed)) / top_k
         if passed:
-            inv_v = 1.0 / vols[passed]
+            vols = px_h[passed].pct_change().iloc[-60:].std().replace(0, np.nan).fillna(0.01)
+            inv_v = 1.0 / vols
             rb = len(passed) / top_k
             for s in passed:
                 w[s] = float(rb * inv_v[s] / inv_v.sum())
         for s in CORE_TRADE_ASSETS:
             w_taa[s] += w[s] / len(TAA_SUB_SPECS)
+    w_taa = _norm_w(w_taa)
 
-    def _ratio_ma60(num: str, den: str) -> bool:
-        r = px[num].iloc[max(0, i - 59) : i + 1] / px[den].iloc[max(0, i - 59) : i + 1]
-        return bool(r.iloc[-1] > r.mean())
+    # Macro v1.1 4대 필러 (실전 quant_portfolio_pipeline.py와 100% 동일)
+    row = ind.iloc[i]
+    p_row = px.iloc[i]
+    vr = float(row["vix_ratio5"]) if np.isfinite(row["vix_ratio5"]) else 1.0
+    vrp = float(row["vrp5"]) if np.isfinite(row["vrp5"]) else 0.0
 
-    def _above_ma60(sym: str) -> bool:
-        s = px[sym].iloc[max(0, i - 59) : i + 1]
-        return bool(s.iloc[-1] > s.mean())
-
-    vix_ratio = (px["^VIX"].iloc[max(0, i - 4) : i + 1] / px["^VIX3M"].iloc[max(0, i - 4) : i + 1]).mean()
-    spy_r20 = px["SPY"].pct_change().iloc[max(1, i - 19) : i + 1].std() * math.sqrt(252) * 100.0
-    vix_5d = px["^VIX"].iloc[max(0, i - 4) : i + 1].mean()
-    vrp_pos = (vix_5d - spy_r20) > 0.0
-
-    if vix_ratio < 0.95 and vrp_pos:
-        p1 = {"SPY": 0.50, "HYG": 0.25, "GLD": 0.25}
-    elif vix_ratio >= 1.02:
-        p1 = {"SHY": 0.45, "TLT": 0.30, "GLD": 0.25}
+    # P1: 변동성 기간구조 & VRP
+    if vr < 0.95 and vrp > 0.0:
+        w1 = _norm_w({"SPY": 0.45, "GLD": 0.30, "IEF": 0.25})
+        s1 = "콘탱고·평온"
+    elif vr >= 1.02:
+        w1 = _norm_w({"UUP": 0.30, "GLD": 0.30, "SHY": 0.40})
+        s1 = "백워데이션·공포"
     else:
-        p1 = {"SPY": 0.25, "IEF": 0.25, "GLD": 0.25, "SHY": 0.25}
+        w1 = _norm_w({"XLP": 0.25, "GLD": 0.30, "IEF": 0.20, "SHY": 0.25})
+        s1 = "중립·경계"
 
-    if _ratio_ma60("HYG", "IEF"):
-        p2 = {"SPY": 0.45, "HYG": 0.35, "GLD": 0.20}
-    elif _above_ma60("TLT"):
-        p2 = {"TLT": 0.45, "IEF": 0.30, "GLD": 0.25}
+    # P2: 신용 (HYG/IEF)
+    if bool(row["cred"] > row["cred_ma60"]):
+        w2 = _norm_w({"SPY": 0.35, "HYG": 0.35, "GLD": 0.30})
+        s2 = "신용 안정"
+    elif bool(p_row["TLT"] > row["tlt_ma60"]):
+        w2 = _norm_w({"TLT": 0.40, "GLD": 0.30, "UUP": 0.30})
+        s2 = "신용 경색·금리하락"
     else:
-        p2 = {"UUP": 0.35, "SHY": 0.40, "GLD": 0.25}
+        w2 = _norm_w({"UUP": 0.40, "GLD": 0.20, "SHY": 0.40})
+        s2 = "신용 경색·긴축"
 
-    if _ratio_ma60("XLY", "XLP"):
-        p3 = {"SPY": 0.45, "DBC": 0.30, "GLD": 0.25} if _above_ma60("DBC") else {"SPY": 0.45, "IEF": 0.30, "GLD": 0.25}
+    # P3: 경기 사이클 (XLY/XLP)
+    if bool(row["cyc"] > row["cyc_ma60"]):
+        if bool(p_row["DBC"] > row["dbc_ma60"]):
+            w3 = _norm_w({"SPY": 0.50, "DBC": 0.25, "GLD": 0.25})
+            s3 = "확장·원자재"
+        else:
+            w3 = _norm_w({"SPY": 0.50, "IEF": 0.25, "GLD": 0.25})
+            s3 = "확장·안정성장"
     else:
-        p3 = {"XLP": 0.40, "GLD": 0.35, "SHY": 0.25}
+        w3 = _norm_w({"XLP": 0.35, "GLD": 0.35, "SHY": 0.30})
+        s3 = "경기 둔화"
 
-    tip_up = _ratio_ma60("TIP", "IEF")
-    ief_up = _above_ma60("IEF")
-    uup_up = _above_ma60("UUP")
-    if tip_up and not ief_up:
-        p4 = {"GLD": 0.40, "DBC": 0.30, "UUP": 0.30}
-    elif tip_up and ief_up:
-        p4 = {"GLD": 0.45, "DBC": 0.25, "IEF": 0.30}
-    elif not tip_up and ief_up:
-        p4 = {"TLT": 0.45, "IEF": 0.35, "GLD": 0.20}
+    # P4: 인플레·금리·달러 4분면
+    infl_up = bool(row["infl"] > row["infl_ma60"])
+    ief_up = bool(p_row["IEF"] > row["ief_ma60"])
+    uup_up = bool(p_row["UUP"] > row["uup_ma60"])
+    if infl_up and not uup_up:
+        w4 = _norm_w({"GLD": 0.45, "DBC": 0.35, "XLP": 0.20})
+        s4 = "리플레이션"
+    elif infl_up and uup_up:
+        w4 = _norm_w({"UUP": 0.40, "DBC": 0.30, "GLD": 0.30})
+        s4 = "긴축 인플레"
+    elif (not infl_up) and ief_up:
+        w4 = _norm_w({"TLT": 0.45, "GLD": 0.30, "XLP": 0.25})
+        s4 = "디스인플레"
     else:
-        p4 = {"UUP": 0.45, "SHY": 0.35, "GLD": 0.20} if uup_up else {"SHY": 0.50, "GLD": 0.30, "IEF": 0.20}
+        w4 = _norm_w({"UUP": 0.45, "SHY": 0.55})
+        s4 = "유동성 축소"
 
-    w_mac = {s: 0.0 for s in CORE_TRADE_ASSETS}
-    for p in (p1, p2, p3, p4):
-        for sym, val in p.items():
-            w_mac[sym] += 0.25 * val
-
-    w_core = {s: 0.50 * w_taa[s] + 0.50 * w_mac[s] for s in CORE_TRADE_ASSETS}
-    return w_taa, w_mac, w_core
+    w_mac = _norm_w({s: 0.25 * (w1[s] + w2[s] + w3[s] + w4[s]) for s in CORE_TRADE_ASSETS})
+    w_core = _norm_w({s: 0.50 * w_taa[s] + 0.50 * w_mac[s] for s in CORE_TRADE_ASSETS})
+    states = {"P1": s1, "P2": s2, "P3": s3, "P4": s4}
+    return w_taa, w_mac, w_core, states
 
 
-def build_core_schedule_and_live(px: pd.DataFrame) -> tuple[dict[int, dict[str, float]], dict[str, dict[str, float]]]:
+def build_core_schedule_and_live(px: pd.DataFrame) -> tuple[dict[int, dict[str, float]], dict]:
     idx = px.index
     n = len(idx)
-    daily_ret = px[CORE_TRADE_ASSETS].pct_change(fill_method=None).fillna(0.0)
+    ind = compute_macro_indicators(px)
     month_ends = [i for i in range(260, n - 1) if idx[i].month != idx[i + 1].month]
 
     sched: dict[int, dict[str, float]] = {}
     for i in month_ends:
-        _, _, wc = compute_core_weights_at(px, daily_ret, i)
+        _, _, wc, _ = compute_core_weights_at(px, ind, i)
         sched[i + 1] = wc
 
-    # 최신 거래일(오늘) 기준 실시간 목표 비중
-    w_taa_now, w_mac_now, w_core_now = compute_core_weights_at(px, daily_ret, n - 1)
-    live = {"taa": w_taa_now, "macro": w_mac_now, "core": w_core_now}
+    w_taa_now, w_mac_now, w_core_now, states_now = compute_core_weights_at(px, ind, n - 1)
+    live = {"taa": w_taa_now, "macro": w_mac_now, "core": w_core_now, "states": states_now}
     return sched, live
 
 
@@ -256,9 +298,9 @@ def simulate_core_returns(
     start_idx: int,
     cost_rate: float = COST_10BPS,
 ) -> tuple[np.ndarray, float]:
-    daily_ret = px[CORE_TRADE_ASSETS].pct_change(fill_method=None).fillna(0.0)
+    daily_ret = px[CORE_TRADE_ASSETS].pct_change().fillna(0.0)
     cols = CORE_TRADE_ASSETS
-    ret_mat = daily_ret.values.astype(float)
+    ret_mat = daily_ret.to_numpy(dtype=float, copy=True)
     n_total = len(ret_mat)
     n_eval = n_total - start_idx
 
@@ -326,7 +368,7 @@ def simulate_two_tier_core_cta(
     """
     n = len(dates)
     eq_core = CORE_WEIGHT
-    if mode == "dbmf_only" or not cta_avail[0]:
+    if mode == "dbmf_only" or not bool(cta_avail[0]):
         eq_dbmf = MF_WEIGHT
         eq_cta = 0.0
     else:
@@ -344,11 +386,10 @@ def simulate_two_tier_core_cta(
     for t in range(n):
         if t > 0:
             prev_tot = eq_core + eq_dbmf + eq_cta
-            eq_core *= (1.0 + core_rets[t])
-            eq_dbmf *= (1.0 + dbmf_rets[t])
-            eq_cta *= (1.0 + cta_rets[t])
+            eq_core *= (1.0 + float(core_rets[t]))
+            eq_dbmf *= (1.0 + float(dbmf_rets[t]))
+            eq_cta *= (1.0 + float(cta_rets[t]))
 
-            # 월말 리밸런싱 체크 (매월 첫 거래일 체결)
             is_rebal_day = (dates[t].month != dates[t - 1].month)
             if is_rebal_day:
                 tot_now = eq_core + eq_dbmf + eq_cta
@@ -361,7 +402,7 @@ def simulate_two_tier_core_cta(
                     transfer_cost = delta_amt * (cost_rate + FX_TRANSFER_COST)
                     tot_after = tot_now - transfer_cost
                     eq_core = CORE_WEIGHT * tot_after
-                    if mode == "dbmf_only" or not cta_avail[t]:
+                    if mode == "dbmf_only" or not bool(cta_avail[t]):
                         eq_dbmf = MF_WEIGHT * tot_after
                         eq_cta = 0.0
                     else:
@@ -371,9 +412,8 @@ def simulate_two_tier_core_cta(
                     tier1_moves += 1
                 else:
                     # 2단-B 체크: 토스 직투 내부 DBMF:CTA 50:50 (±5%p 이탈 또는 CTA 신규 상장 전환)
-                    if mode == "dbmf_cta_1to1" and cta_avail[t]:
+                    if mode == "dbmf_cta_1to1" and bool(cta_avail[t]):
                         if not switched_to_cta:
-                            # CTA 상장 후 첫 월말 1회 DBMF 절반 -> CTA 분할
                             trade_amt = 0.5 * mf_now
                             c_fee = trade_amt * 2.0 * cost_rate
                             mf_after = mf_now - c_fee
@@ -460,17 +500,22 @@ def calc_metrics(
     }
 
 
-def verify_lookahead_truncation(core_px: pd.DataFrame, dbmf_s: pd.Series, cta_s: pd.Series, full_rets: np.ndarray, ext_dates: pd.DatetimeIndex) -> dict:
+def verify_lookahead_truncation(
+    core_px: pd.DataFrame,
+    dbmf_s: pd.Series,
+    cta_s: pd.Series,
+    full_rets: np.ndarray,
+) -> dict:
     tr_core_px = core_px.iloc[:-LOOKAHEAD_CUTOFF].copy()
     tr_sched, _ = build_core_schedule_and_live(tr_core_px)
     tr_start_idx = int(tr_core_px.index.searchsorted(pd.Timestamp(EXT_EVAL_START)))
     tr_dates = tr_core_px.index[tr_start_idx:]
     tr_core_r, _ = simulate_core_returns(tr_core_px, tr_sched, tr_start_idx, COST_10BPS)
 
-    db_r = dbmf_s.reindex(tr_dates).ffill().pct_change().fillna(0.0).values
+    db_r = dbmf_s.reindex(tr_dates).ffill().pct_change().fillna(0.0).to_numpy(dtype=float, copy=True)
     ct_al = cta_s.reindex(tr_dates)
-    ct_avail = ct_al.notna().values
-    ct_r = ct_al.ffill().pct_change().fillna(0.0).values
+    ct_avail = ct_al.notna().to_numpy(dtype=bool, copy=True)
+    ct_r = ct_al.ffill().pct_change().fillna(0.0).to_numpy(dtype=float, copy=True)
     ct_r[~ct_avail] = 0.0
 
     tr_sim = simulate_two_tier_core_cta(tr_dates, tr_core_r, db_r, ct_r, ct_avail, "dbmf_cta_1to1", COST_10BPS)
@@ -552,12 +597,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     color: #f3f3f3; font-size: 11px; font-weight: 700; padding: 4px 7px; font-variant-numeric: tabular-nums;
   }
   .inp-grp input:focus { outline: none; border-color: #58a6ff; }
-  .status-bar {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px;
-  }
+  .status-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
   .kpi { background: #14181f; border: 1px solid #28303b; border-radius: 6px; padding: 5px 8px; }
   .kpi-lbl { font-size: 9px; color: #8b949e; margin-bottom: 1px; }
-  .kpi-val { font-size: 12.8px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kpi-val { font-size: 12.6px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .kpi-sub { font-size: 8.8px; color: #8b949e; margin-top: 1px; }
   .sec-title { font-size: 10.6px; font-weight: 700; color: #c9d1d9; margin: 6px 0 4px; }
   .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -578,8 +621,6 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   .bd { display: inline-block; font-size: 8.3px; padding: 1px 4.5px; border-radius: 3px; font-weight: 700; }
   .bd-isa { background: #132030; color: #58a6ff; border: 1px solid #1f4266; }
   .bd-toss { background: #231932; color: #bc8cff; border: 1px solid #49326b; }
-  .bd-hold { background: #16261d; color: #3fb950; border: 1px solid #244a34; }
-  .bd-act { background: #2b2113; color: #e3b341; border: 1px solid #6b4e16; }
   .note { margin-top: 6px; font-size: 9.2px; color: #8b949e; line-height: 1.42; background: #181818; border: 1px solid #2b2b2b; border-radius: 6px; padding: 5px 8px; }
   @media (max-width: 860px) { .inputs-grid, .status-bar, .grid-2 { grid-template-columns: 1fr; } }
 </style>
@@ -589,7 +630,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <div class="top-row">
     <div class="head">
       <h2>Quant Portfolio v1.1 — Core 80% (한투 ISA) + DBMF 10% · CTA 10% (토스 직투) 통합 주문 대시보드</h2>
-      <div class="meta">기준일: __ASOF__ | 실시간 환율: ₩__USDKRW__/USD | 2단 밴드(±5%p) | 선행편향: __LA_SHORT__ | Updated: __NOW__</div>
+      <div class="meta">기준일: __ASOF__ | 실시간 환율: ₩__USDKRW__/USD | Macro 레짐: __REGIME_TXT__ | 선행편향: __LA_SHORT__ | Updated: __NOW__</div>
     </div>
     <div class="tabs">
       <button class="tab-btn active" onclick="switchTab('tab-exec', this)">1. 통합 주문표 · 2계좌 계산기</button>
@@ -601,7 +642,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <div id="tab-exec" class="tab-pane active">
     <div class="calc-box">
       <div class="calc-top">
-        <div class="calc-title">⚡ 2계좌 통합 주문 계산기 (한투 ISA 80% + 토스 직투 20% · 입력값 자동 저장)</div>
+        <div class="calc-title">⚡ 2계좌 통합 주문 계산기 (한투 ISA 80% + 토스 직투 20% · 입력값은 본인 브라우저에만 저장)</div>
         <div class="mode-btns">
           <button id="btn-mode-new" class="m-btn active" onclick="setMode('new_cash')">모드 A: ISA 유지 + 신규입금으로 토스 20% 채우기</button>
           <button id="btn-mode-tot" class="m-btn" onclick="setMode('rebalance_total')">모드 B: 합산 총자산 80:20 계좌간 리밸런싱</button>
@@ -610,7 +651,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <div class="inputs-grid">
         <div class="inp-grp">
           <label>한투 ISA 평가금 (원 · Core 80%)</label>
-          <input id="inp-isa" type="number" step="100000" value="17340000" oninput="recalcOrders()" />
+          <input id="inp-isa" type="number" step="100000" value="10000000" oninput="recalcOrders()" />
         </div>
         <div class="inp-grp">
           <label>토스 DBMF 현재 평가금 (원)</label>
@@ -654,7 +695,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <thead>
         <tr>
           <th>계좌</th><th>티커</th><th>자산명 / 역할</th><th>TAA(50)</th><th>Macro(50)</th>
-          <th>계좌 내 목표</th><th>통합(80/20)</th><th>현재가(USD)</th><th>목표 금액 (원)</th><th>목표 주수(해외)</th><th>대응 ETF / 실행 안내</th>
+          <th>계좌 내 목표</th><th>통합(80/20)</th><th>현재가(USD)</th><th>목표 금액 (원)</th><th>목표 주수(해외)</th><th>대응 ETF (환노출 · 6자리 코드)</th>
         </tr>
       </thead>
       <tbody id="order-tbody"></tbody>
@@ -664,7 +705,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <b>[월말 집행 3원칙]</b>
       ① <b>1단 밴드(15%~25%)</b> 안이면 한투 ISA ↔ 토스 간 자금 이동 생략(양도세·환전비용 절감) ·
       ② <b>토스 직투</b>는 <code>DBMF</code>·<code>CTA</code> 각각 10%씩 배치하며 12월 선물 분배금 입금 시 비중이 낮은 쪽으로 재투자 ·
-      ③ <b>한투 ISA</b>는 위 <code>계좌 내 목표</code> 기준 기존 보유 대비 ±5%p 이탈 종목만 매매.
+      ③ <b>한투 ISA</b>는 위 <code>계좌 내 목표</code> 기준 기존 보유 대비 ±5%p 이탈 종목만 지정가 매매.
     </div>
   </div>
 
@@ -749,7 +790,6 @@ function recalcOrders() {
   let totalTarget = curTotal;
 
   if (calcMode === 'new_cash') {
-    // ISA는 출금 없이 80%로 고정하고, 토스 목표액을 ISA * (20/80) = ISA * 0.25로 산출
     targetIsa = isa;
     targetMf = isa * 0.25;
     totalTarget = targetIsa + targetMf;
@@ -807,7 +847,6 @@ function recalcOrders() {
   document.getElementById('out-cta-ord').textContent = `${fmtSignedKRW(diffCt)} (${ctShDiff >= 0 ? '+' : ''}${ctShDiff.toFixed(1)}주)`;
   document.getElementById('out-cta-sub').textContent = `목표 ${fmtKRW(targetCt)} ($${(targetCt/fx).toFixed(0)} · 현재가 $${LIVE.prices['CTA'].toFixed(2)})`;
 
-  // 통합 14종 표 렌더링
   const tbody = document.getElementById('order-tbody');
   let html = '';
   for (const r of LIVE.rows) {
@@ -915,7 +954,7 @@ def main() -> None:
     core_sched, live_w = build_core_schedule_and_live(core_px)
 
     asof_str = core_px.index[-1].strftime("%Y-%m-%d")
-    daily_core_ret_df = core_px[CORE_TRADE_ASSETS].pct_change(fill_method=None).fillna(0.0)
+    daily_core_ret_df = core_px[CORE_TRADE_ASSETS].pct_change().fillna(0.0)
 
     # 구간 B (확장 2019-06~최신)
     ext_start_idx = int(core_px.index.searchsorted(pd.Timestamp(EXT_EVAL_START)))
@@ -924,13 +963,13 @@ def main() -> None:
 
     core_r10_ext, _ = simulate_core_returns(core_px, core_sched, ext_start_idx, COST_10BPS)
     core_r20_ext, _ = simulate_core_returns(core_px, core_sched, ext_start_idx, COST_20BPS)
-    shy_r_ext = daily_core_ret_df["SHY"].values[ext_start_idx:]
-    spy_r_ext = daily_core_ret_df["SPY"].values[ext_start_idx:]
+    shy_r_ext = daily_core_ret_df["SHY"].to_numpy(dtype=float, copy=True)[ext_start_idx:]
+    spy_r_ext = daily_core_ret_df["SPY"].to_numpy(dtype=float, copy=True)[ext_start_idx:]
 
-    db_ext = dbmf_s.reindex(ext_dates).ffill().pct_change().fillna(0.0).values
+    db_ext = dbmf_s.reindex(ext_dates).ffill().pct_change().fillna(0.0).to_numpy(dtype=float, copy=True)
     ct_al_ext = cta_s.reindex(ext_dates)
-    ct_avail_ext = ct_al_ext.notna().values
-    ct_ext = ct_al_ext.ffill().pct_change().fillna(0.0).values
+    ct_avail_ext = ct_al_ext.notna().to_numpy(dtype=bool, copy=True)
+    ct_ext = ct_al_ext.ffill().pct_change().fillna(0.0).to_numpy(dtype=float, copy=True)
     ct_ext[~ct_avail_ext] = 0.0
 
     print("[2/4] 2단 계층형 밴드 백테스트 (확장 2019~ & 동시 실측 2022-03~) 실행 중...")
@@ -939,7 +978,6 @@ def main() -> None:
     sim_ext_db10 = simulate_two_tier_core_cta(ext_dates, core_r10_ext, db_ext, ct_ext, ct_avail_ext, "dbmf_only", COST_10BPS)
     sim_ext_db20 = simulate_two_tier_core_cta(ext_dates, core_r20_ext, db_ext, ct_ext, ct_avail_ext, "dbmf_only", COST_20BPS)
 
-    # MF 단독(DBMF→DBMF+CTA) 수익률
     mf_only_ext = np.where(ct_avail_ext, 0.5 * db_ext + 0.5 * ct_ext, db_ext)
 
     # 구간 A (동시 실측 2022-03~최신: CTA 상장일 이후)
@@ -950,10 +988,10 @@ def main() -> None:
 
     core_r10_sim, _ = simulate_core_returns(core_px, core_sched, sim_start_idx, COST_10BPS)
     core_r20_sim, _ = simulate_core_returns(core_px, core_sched, sim_start_idx, COST_20BPS)
-    shy_r_sim = daily_core_ret_df["SHY"].values[sim_start_idx:]
-    spy_r_sim = daily_core_ret_df["SPY"].values[sim_start_idx:]
-    db_sim = dbmf_s.reindex(sim_dates).ffill().pct_change().fillna(0.0).values
-    ct_sim = cta_s.reindex(sim_dates).ffill().pct_change().fillna(0.0).values
+    shy_r_sim = daily_core_ret_df["SHY"].to_numpy(dtype=float, copy=True)[sim_start_idx:]
+    spy_r_sim = daily_core_ret_df["SPY"].to_numpy(dtype=float, copy=True)[sim_start_idx:]
+    db_sim = dbmf_s.reindex(sim_dates).ffill().pct_change().fillna(0.0).to_numpy(dtype=float, copy=True)
+    ct_sim = cta_s.reindex(sim_dates).ffill().pct_change().fillna(0.0).to_numpy(dtype=float, copy=True)
     ct_avail_sim = np.ones(len(sim_dates), dtype=bool)
     mf_only_sim = 0.5 * db_sim + 0.5 * ct_sim
 
@@ -961,10 +999,9 @@ def main() -> None:
     sim_cur20 = simulate_two_tier_core_cta(sim_dates, core_r20_sim, db_sim, ct_sim, ct_avail_sim, "dbmf_cta_1to1", COST_20BPS)
 
     print("[3/4] 60거래일 선행편향 절단 테스트 & 월말 봉인 로그 기록 중...")
-    la = verify_lookahead_truncation(core_px, dbmf_s, cta_s, sim_ext10["rets"], ext_dates)
+    la = verify_lookahead_truncation(core_px, dbmf_s, cta_s, sim_ext10["rets"])
     append_sealed_monthly_log(asof_str, live_w["core"], usdkrw)
 
-    # 성과 집계
     m_sim_v11 = calc_metrics(sim_cur10["rets"], shy_r_sim, core_r10_sim, spy_r_sim, sim_dates)
     m_sim_v11_20 = calc_metrics(sim_cur20["rets"], shy_r_sim, core_r20_sim, spy_r_sim, sim_dates)
     m_sim_core = calc_metrics(core_r10_sim, shy_r_sim, core_r10_sim, spy_r_sim, sim_dates)
@@ -981,13 +1018,11 @@ def main() -> None:
     m_ext_mf = calc_metrics(mf_only_ext, shy_r_ext, core_r10_ext, spy_r_ext, ext_dates)
     m_ext_spy = calc_metrics(spy_r_ext, shy_r_ext, core_r10_ext, spy_r_ext, ext_dates)
 
-    # 탭 1용 실시간 주문표 데이터 (비중 0.1% 이상 코어 종목 + 토스 DBMF/CTA 2종)
     prices_now = {s: round(float(core_px[s].iloc[-1]), 2) for s in CORE_TRADE_ASSETS}
     prices_now["DBMF"] = round(float(dbmf_s.iloc[-1]), 2)
     prices_now["CTA"] = round(float(cta_s.iloc[-1]), 2)
 
     live_rows = []
-    # 1) 토스 직투 2종 먼저 상단 또는 하단 배치 -> 한투 ISA 비중순 정렬 후 토스 2종 하단 강조
     active_core = sorted(
         [(s, live_w["core"][s]) for s in CORE_TRADE_ASSETS if live_w["core"][s] >= 0.001],
         key=lambda x: -x[1],
@@ -1020,7 +1055,6 @@ def main() -> None:
             "etf_guide": guide,
         })
 
-    # 탭 2 백테스트 비교표 행 생성
     bt_specs = [
         (f"[실측 {sim_years:.1f}년] Core 80% + DBMF 10% + CTA 10% (v1.1 · 2단밴드)", m_sim_v11, m_sim_v11_20["sharpe"], f"{sim_cur10['tier1_moves']}회", "champ"),
         (f"[실측 {sim_years:.1f}년] Core 100% (v1.0 동결 기준선)", m_sim_core, m_sim_core20["sharpe"], "-", "base"),
@@ -1047,7 +1081,6 @@ def main() -> None:
             f"<td class='ok'>{moves}</td></tr>"
         )
 
-    # 차트 JSON (확장 구간 2019-06~ 주간 리샘플링)
     eq_df = pd.DataFrame(
         {
             "v11": m_ext_v11["eq"] * 100.0,
@@ -1070,6 +1103,8 @@ def main() -> None:
         "dd": {k: [round(float(x), 2) for x in dd_df[k]] for k in dd_df.columns},
     }
 
+    st = live_w["states"]
+    regime_txt = f"{st['P1']}·{st['P2']}·{st['P3']}·{st['P4']}"
     now_str = datetime.now(KST).strftime("%Y-%m-%d %H:%M KST")
     sim_period = f"{sim_dates[0].strftime('%Y-%m-%d')}~{asof_str}"
     ext_period = f"{ext_dates[0].strftime('%Y-%m-%d')}~{asof_str}"
@@ -1080,6 +1115,7 @@ def main() -> None:
         .replace("__ASOF__", asof_str)
         .replace("__USDKRW__", f"{usdkrw:,.1f}")
         .replace("__USDKRW_RAW__", f"{round(usdkrw):.0f}")
+        .replace("__REGIME_TXT__", regime_txt)
         .replace("__LA_SHORT__", "60D PASS" if la["passed"] else "FAIL")
         .replace("__LA_DETAIL__", la["detail"])
         .replace("__NOW__", now_str)
@@ -1102,6 +1138,7 @@ def main() -> None:
         "updated": now_str,
         "asof": asof_str,
         "usdkrw": round(usdkrw, 1),
+        "regime": st,
         "lookahead": la,
         "sim_2022_latest": {
             "years": round(sim_years, 2),
