@@ -1,5 +1,5 @@
 """
-Quant Core Overfitting Certification Gate (v1.0)
+Quant Core Overfitting Certification Gate (v1.1 - Notion 2-Tab Compact Layout)
 - 대상: Quant Core (TAA v2.2 + Macro + Core 50:50) 독립 과최적화 공식 검증 모듈
 - 검증 엔진:
     1) TAA 패밀리 (6개 하위 모델 + Adaptive 3Y + Fixed Bal_Top3 + Live Champion TAA v2.2 Ensemble_All6)
@@ -86,7 +86,6 @@ def download_prices(tickers: list[str], start: str) -> pd.DataFrame:
             failed.append(sym)
         time.sleep(0.15)
 
-    # 개별 조회 실패 종목만 threads=False 배치로 1회 추가 재시도
     if failed:
         print(f"    [INFO] 배치 재시도 대상({len(failed)}종): {failed}")
         try:
@@ -163,7 +162,6 @@ def simulate_weight_schedule(
     cur_eq = 1.0
     to_sum = 0.0
 
-    # 평가 시작일 이전에도 워밍업 포지션 동기화 (가장 직전 리밸런싱 반영)
     prior_days = [d for d in exec_weights.keys() if d <= eval_start_idx]
     if prior_days:
         last_d = max(prior_days)
@@ -220,7 +218,6 @@ def build_taa_schedules(px: pd.DataFrame, eval_start_idx: int) -> dict[str, dict
     n = len(idx)
     daily_ret = px[ALL_TRADE_ASSETS].pct_change(fill_method=None).fillna(0.0)
 
-    # 월말 마지막 거래일(t) 종가 시그널 -> 익월 첫 거래일(t+1) 체결
     month_ends = [i for i in range(260, n - 1) if idx[i].month != idx[i + 1].month]
 
     sub_schedules: dict[str, dict[int, dict[str, float]]] = {name: {} for name, _, _ in TAA_SUB_SPECS}
@@ -251,7 +248,6 @@ def build_taa_schedules(px: pd.DataFrame, eval_start_idx: int) -> dict[str, dict
 
         ens_schedule[i + 1] = ens_w
 
-    # Adaptive (3Y 756거래일 인과적 샤프 1위 승자독식)
     warm_start = month_ends[0] + 1
     sub_full_rets = {}
     shy_full = daily_ret["SHY"].values[warm_start:]
@@ -295,7 +291,6 @@ def compute_macro_pillars_at(px: pd.DataFrame, i: int) -> dict[str, dict[str, fl
         s = px[sym].iloc[max(0, i - 59) : i + 1]
         return bool(s.iloc[-1] > s.mean())
 
-    # P1: VIX/VIX3M (5D) & VRP (5D)
     vix_ratio = (px["^VIX"].iloc[max(0, i - 4) : i + 1] / px["^VIX3M"].iloc[max(0, i - 4) : i + 1]).mean()
     spy_r20 = px["SPY"].pct_change().iloc[max(1, i - 19) : i + 1].std() * math.sqrt(252) * 100.0
     vix_5d = px["^VIX"].iloc[max(0, i - 4) : i + 1].mean()
@@ -308,7 +303,6 @@ def compute_macro_pillars_at(px: pd.DataFrame, i: int) -> dict[str, dict[str, fl
     else:
         p1 = {"SPY": 0.25, "IEF": 0.25, "GLD": 0.25, "SHY": 0.25}
 
-    # P2: 신용 (HYG/IEF · TLT 60D MA)
     if _ratio_above_ma60("HYG", "IEF"):
         p2 = {"SPY": 0.45, "HYG": 0.35, "GLD": 0.20}
     else:
@@ -317,7 +311,6 @@ def compute_macro_pillars_at(px: pd.DataFrame, i: int) -> dict[str, dict[str, fl
         else:
             p2 = {"UUP": 0.35, "SHY": 0.40, "GLD": 0.25}
 
-    # P3: 경기 (XLY/XLP · DBC 60D MA)
     if _ratio_above_ma60("XLY", "XLP"):
         if _above_ma60("DBC"):
             p3 = {"SPY": 0.45, "DBC": 0.30, "GLD": 0.25}
@@ -326,7 +319,6 @@ def compute_macro_pillars_at(px: pd.DataFrame, i: int) -> dict[str, dict[str, fl
     else:
         p3 = {"XLP": 0.40, "GLD": 0.35, "SHY": 0.25}
 
-    # P4: 인플레·달러 (TIP/IEF · IEF · UUP 60D MA)
     tip_up = _ratio_above_ma60("TIP", "IEF")
     ief_up = _above_ma60("IEF")
     uup_up = _above_ma60("UUP")
@@ -393,7 +385,7 @@ def calc_psr_mintrl(ex_rets: np.ndarray, sr_bench_ann: float = 0.0, alpha: float
     sr_d = float(np.mean(r) / sd)
     sr_ann = sr_d * math.sqrt(252.0)
     g3 = float(skew(r, bias=False))
-    g4 = float(kurtosis(r, fisher=False, bias=False))  # 정규분포 = 3.0
+    g4 = float(kurtosis(r, fisher=False, bias=False))
 
     sr_star_d = sr_bench_ann / math.sqrt(252.0)
     var_factor = max(1e-12, 1.0 - g3 * sr_d + ((g4 - 1.0) / 4.0) * (sr_d ** 2))
@@ -448,18 +440,15 @@ def calc_effective_trials(ex_mat: np.ndarray) -> tuple[float, float]:
 
 
 def run_cscv_pbo(ex_mat: np.ndarray, col_names: list[str], n_blocks: int = CSCV_BLOCKS) -> dict:
-    """
-    Combinatorial Symmetric Cross-Validation (CSCV) 기반 PBO 정밀 산출.
-    블록 통계량 사전 계산으로 12,870개 조합 전체를 오차 없이 0.1초 내 계산.
-    """
+    """Combinatorial Symmetric Cross-Validation (CSCV) 기반 PBO 정밀 산출."""
     T, M = ex_mat.shape
     usable_T = (T // n_blocks) * n_blocks
     mat = ex_mat[-usable_T:, :]
     b_len = usable_T // n_blocks
 
     blocks = mat.reshape(n_blocks, b_len, M)
-    b_sum = blocks.sum(axis=1)              # (S, M)
-    b_sq = (blocks ** 2).sum(axis=1)        # (S, M)
+    b_sum = blocks.sum(axis=1)
+    b_sq = (blocks ** 2).sum(axis=1)
 
     half = n_blocks // 2
     comb_list = list(combinations(range(n_blocks), half))
@@ -485,7 +474,6 @@ def run_cscv_pbo(ex_mat: np.ndarray, col_names: list[str], n_blocks: int = CSCV_
     oos_var = np.maximum((oos_sq - n_oos * (oos_mean ** 2)) / (n_oos - 1.0), 1e-16)
     oos_sr = (oos_mean / np.sqrt(oos_var)) * math.sqrt(252.0)
 
-    # 각 조합별 IS 1등의 OOS 성과 & 상대 순위
     n_star = np.argmax(is_sr, axis=1)
     row_idx = np.arange(n_comb)
     win_is_sr = is_sr[row_idx, n_star]
@@ -499,11 +487,8 @@ def run_cscv_pbo(ex_mat: np.ndarray, col_names: list[str], n_blocks: int = CSCV_
 
     pbo = float(np.mean(logits <= 0.0))
     prob_oos_loss = float(np.mean(win_oos_sr <= 0.0))
-
-    # IS -> OOS 성능 저하 회귀선
     slope, intercept = np.polyfit(win_is_sr, win_oos_sr, 1)
 
-    # 전략별 OOS 순위 백분위 & OOS 샤프 분포 (Ensemble vs Adaptive 비교용)
     per_strat = {}
     for j, name in enumerate(col_names):
         s_oos = oos_sr[:, j]
@@ -623,33 +608,44 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
+  html, body {
     background: #191919; color: #e6e6e6;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
-    padding: 8px;
+    padding: 4px;
+    overflow-x: hidden;
   }
-  .card { max-width: 1240px; margin: 0 auto; background: #202020; border: 1px solid #2e2e2e; border-radius: 10px; padding: 12px 15px; }
-  .head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-  .head h2 { font-size: 15px; color: #f3f3f3; }
-  .meta { font-size: 10.5px; color: #8b949e; }
+  .card { width: 100%; background: #202020; border: 1px solid #2e2e2e; border-radius: 10px; padding: 9px 12px; }
+  .top-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .head h2 { font-size: 13.5px; color: #f3f3f3; line-height: 1.25; }
+  .meta { font-size: 9.8px; color: #8b949e; margin-top: 1px; }
+  .tabs { display: inline-flex; gap: 4px; background: #161616; padding: 2px; border-radius: 6px; border: 1px solid #2e2e2e; }
+  .tab-btn {
+    border: none; background: transparent; color: #8b949e; font-size: 10px; font-weight: 700;
+    padding: 4px 10px; border-radius: 4px; cursor: pointer; transition: 0.15s; white-space: nowrap;
+  }
+  .tab-btn.active { background: #16261d; color: #3fb950; }
+  .tab-btn.cscv.active { background: #1f354d; color: #58a6ff; }
+  .tab-btn:hover:not(.active) { color: #e6e6e6; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
   .verdict {
-    background: #16241c; border: 1px solid #245036; border-radius: 8px;
-    padding: 10px 12px; margin-bottom: 10px; font-size: 11.4px; line-height: 1.55;
+    background: #16241c; border: 1px solid #245036; border-radius: 7px;
+    padding: 7px 10px; margin-bottom: 7px; font-size: 10.4px; line-height: 1.42;
   }
   .verdict.warn { background: #272013; border-color: #6b4e16; }
   .verdict.fail { background: #2b1616; border-color: #6b2424; }
-  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
-  .kpi { background: #191919; border: 1px solid #2d2d2d; border-radius: 8px; padding: 8px 10px; }
-  .kpi-lbl { font-size: 10px; color: #8b949e; margin-bottom: 3px; }
-  .kpi-val { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .kpi-sub { font-size: 9.8px; color: #8b949e; margin-top: 2px; }
-  .sec-title { font-size: 12px; font-weight: 700; color: #c9d1d9; margin: 12px 0 5px; }
-  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
-  .chart-box { background: #191919; border: 1px solid #2c2c2c; border-radius: 8px; padding: 8px; height: 240px; }
-  .panel { background: #191919; border: 1px solid #2c2c2c; border-radius: 8px; padding: 9px 11px; }
-  table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
-  th, td { padding: 4.5px 5.5px; border-bottom: 1px solid #282828; text-align: left; font-variant-numeric: tabular-nums; }
-  th { color: #8b949e; font-weight: 600; background: #1a1a1a; white-space: nowrap; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-bottom: 7px; }
+  .kpi { background: #191919; border: 1px solid #2d2d2d; border-radius: 7px; padding: 6px 9px; }
+  .kpi-lbl { font-size: 9.4px; color: #8b949e; margin-bottom: 2px; }
+  .kpi-val { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .kpi-sub { font-size: 9.1px; color: #8b949e; margin-top: 2px; }
+  .sec-title { font-size: 11px; font-weight: 700; color: #c9d1d9; margin: 4px 0 4px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .chart-box { background: #191919; border: 1px solid #2c2c2c; border-radius: 8px; padding: 7px; height: 220px; }
+  .panel { background: #191919; border: 1px solid #2c2c2c; border-radius: 8px; padding: 8px 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.8px; }
+  th, td { padding: 2.8px 5px; border-bottom: 1px solid #272727; text-align: left; font-variant-numeric: tabular-nums; line-height: 1.28; white-space: nowrap; }
+  th { color: #8b949e; font-weight: 600; background: #1a1a1a; padding: 3.5px 5px; }
   tr.champ { background: #16261d; }
   tr.ctrl { background: #1c222d; }
   tr.bench { background: #1d1d1d; }
@@ -657,154 +653,190 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   .ok { color: #58a6ff; font-weight: 700; }
   .warn { color: #e3b341; font-weight: 700; }
   .danger { color: #ff7b72; font-weight: 700; }
-  .sub { color: #8b949e; font-size: 9.5px; }
-  .bd { display: inline-block; font-size: 9px; padding: 1.5px 5px; border-radius: 4px; font-weight: 700; }
+  .sub { color: #8b949e; font-size: 9px; }
+  .bd { display: inline-block; font-size: 8.4px; padding: 1px 4.5px; border-radius: 3px; font-weight: 700; }
   .bd-pass { background: #16261d; color: #3fb950; border: 1px solid #244a34; }
   .bd-warn { background: #2b2113; color: #e3b341; border: 1px solid #6b4e16; }
   .bd-fail { background: #2b1616; color: #ff7b72; border: 1px solid #5c2626; }
-  .note { margin-top: 10px; font-size: 10.2px; color: #8b949e; line-height: 1.55; background: #181818; border: 1px solid #2b2b2b; border-radius: 6px; padding: 8px 10px; }
-  @media (max-width: 900px) { .kpi-grid, .grid-2 { grid-template-columns: 1fr; } }
+  .note { margin-top: 7px; font-size: 9.5px; color: #8b949e; line-height: 1.45; background: #181818; border: 1px solid #2b2b2b; border-radius: 6px; padding: 6px 9px; }
+  @media (max-width: 860px) { .kpi-grid, .grid-2 { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <div class="card">
-  <div class="head">
-    <h2>Quant Core 과최적화 공식 검증 게이트 — DSR · PSR · CSCV PBO (12,870 조합)</h2>
-    <div class="meta">검증 기간: __PERIOD__ (__YEARS__년) | 비용: 편도 10bps · ±5%p 밴드 | Updated: __NOW__</div>
-  </div>
-
-  <div class="verdict __VERDICT_CLS__">__VERDICT_HTML__</div>
-
-  <div class="kpi-grid">
-    <div class="kpi">
-      <div class="kpi-lbl">전체 유니버스 PBO (CSCV 12,870회)</div>
-      <div class="kpi-val __PBO_CLS__">__PBO_ALL__%</div>
-      <div class="kpi-sub">IS 1등이 OOS 중앙값 하회 확률 (기준 &lt; 30%)</div>
+  <div class="top-row">
+    <div class="head">
+      <h2>Quant Core 과최적화 공식 검증 게이트 — DSR · PSR · CSCV PBO (12,870 조합)</h2>
+      <div class="meta">검증 기간: __PERIOD__ (__YEARS__년) | 비용: 편도 10bps · ±5%p 밴드 | Updated: __NOW__</div>
     </div>
-    <div class="kpi">
-      <div class="kpi-lbl">Core 50:50 DSR (유효 N=__NEFF__ / N=__NHIST__)</div>
-      <div class="kpi-val __DSR_CLS__">__DSR_CORE_NEFF__% <span class="sub">/ __DSR_CORE_HIST__%</span></div>
-      <div class="kpi-sub">다중검정 보정 후 진짜 알파 확률 (PSR=__PSR_CORE__%)</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-lbl">Core 50:50 최소 검증기간 (MinTRL)</div>
-      <div class="kpi-val __TRL_CLS__">__MINTRL_CORE__년</div>
-      <div class="kpi-sub">실제 백테스트 __YEARS__년 대비 95% 확신 소요기간</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-lbl">21D 블록 부트스트랩 (2,000회)</div>
-      <div class="kpi-val ok">__BOOT_BEAT_SR__% <span class="sub">(칼마 __BOOT_BEAT_CAL__%)</span></div>
-      <div class="kpi-sub">Core 50:50 95% 샤프 CI: [__BOOT_CI_LO__, __BOOT_CI_HI__]</div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('tab-cert', this)">1. 핵심 인증표 (DSR·PSR)</button>
+      <button class="tab-btn cscv" onclick="switchTab('tab-cscv', this)">2. CSCV 차트 · 앙상블 해부</button>
     </div>
   </div>
 
-  <div class="sec-title">1. 전략별 공식 통계 인증표 — PSR · MinTRL · 3단계 DSR (유효 N_eff / 패밀리 N / 전체 이력 N=__NHIST__)</div>
-  <table>
-    <thead>
-      <tr>
-        <th>전략명</th><th>CAGR</th><th>MDD (기간)</th><th>순샤프</th><th>회전율</th>
-        <th>왜도/첨도</th><th>PSR(0)</th><th>MinTRL</th>
-        <th>DSR (N_eff)</th><th>DSR (패밀리)</th><th>DSR (N=__NHIST__)</th><th>판정</th>
-      </tr>
-    </thead>
-    <tbody>__DSR_ROWS__</tbody>
-  </table>
+  <!-- TAB 1: 요약 + 18개 전략 공식 인증표 -->
+  <div id="tab-cert" class="tab-pane active">
+    <div class="verdict __VERDICT_CLS__">__VERDICT_HTML__</div>
 
-  <div class="grid-2">
-    <div class="chart-box"><canvas id="logitChart"></canvas></div>
-    <div class="chart-box"><canvas id="scatterChart"></canvas></div>
-  </div>
-
-  <div class="grid-2">
-    <div class="panel">
-      <div class="sec-title" style="margin-top:0;">2. CSCV 12,870회 — TAA 앙상블(v2.2) vs 승자독식(Adaptive) OOS 생존력 해부</div>
-      <table>
-        <thead>
-          <tr><th>TAA 후보</th><th>IS 1등 빈도</th><th>OOS 평균샤프</th><th>OOS 하위10%</th><th>OOS 평균순위</th><th>OOS 손실확률</th></tr>
-        </thead>
-        <tbody>__TAA_CSCV_ROWS__</tbody>
-      </table>
-      <div class="sub" style="margin-top:6px;">
-        * TAA 패밀리 단독 PBO: <b>__PBO_TAA__%</b> | Macro 패밀리 단독 PBO: <b>__PBO_MACRO__%</b><br />
-        * 승자독식(Adaptive) 대신 파라미터 평균화(v2.2 Ensemble6)를 선택한 결정이 OOS 하위 10% 방어와 평균 순위에서 우월한지 직접 증명합니다.
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-lbl">전체 유니버스 PBO (CSCV 12,870회)</div>
+        <div class="kpi-val __PBO_CLS__">__PBO_ALL__%</div>
+        <div class="kpi-sub">IS 1등이 OOS 중앙값 하회 확률 (기준 &lt; 30%)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Core 50:50 DSR (유효 N=__NEFF__ / N=__NHIST__)</div>
+        <div class="kpi-val __DSR_CLS__">__DSR_CORE_NEFF__% <span class="sub">/ __DSR_CORE_HIST__%</span></div>
+        <div class="kpi-sub">다중검정 보정 후 진짜 알파 확률 (PSR=__PSR_CORE__%)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Core 50:50 최소 검증기간 (MinTRL)</div>
+        <div class="kpi-val __TRL_CLS__">__MINTRL_CORE__년</div>
+        <div class="kpi-sub">실제 백테스트 __YEARS__년 대비 95% 확신 소요기간</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">21D 블록 부트스트랩 (2,000회)</div>
+        <div class="kpi-val ok">__BOOT_BEAT_SR__% <span class="sub">(칼마 __BOOT_BEAT_CAL__%)</span></div>
+        <div class="kpi-sub">Core 50:50 95% 샤프 CI: [__BOOT_CI_LO__, __BOOT_CI_HI__]</div>
       </div>
     </div>
-    <div class="panel">
-      <div class="sec-title" style="margin-top:0;">3. CSCV 성능 저하(Degradation) 요약 &amp; 부록(DBMF 확장)</div>
-      <table>
-        <thead><tr><th>검증 항목</th><th>측정값</th><th>해석</th></tr></thead>
-        <tbody>__SUMMARY_ROWS__</tbody>
-      </table>
+
+    <div class="sec-title">1. 전략별 공식 통계 인증표 — PSR · MinTRL · 3단계 DSR (유효 N_eff / 패밀리 N / 전체 이력 N=__NHIST__)</div>
+    <table>
+      <thead>
+        <tr>
+          <th>전략명</th><th>CAGR</th><th>MDD (기간)</th><th>순샤프</th><th>회전율</th>
+          <th>왜도/첨도</th><th>PSR(0)</th><th>MinTRL</th>
+          <th>DSR (N_eff)</th><th>DSR (패밀리)</th><th>DSR (N=__NHIST__)</th><th>판정</th>
+        </tr>
+      </thead>
+      <tbody>__DSR_ROWS__</tbody>
+    </table>
+    <div class="sub" style="margin-top:5px;">
+      * 우측 상단 <b>[2. CSCV 차트 · 앙상블 해부]</b> 탭에서 12,870회 Logit 분포·성능 저하 산점도·TAA 앙상블 vs 승자독식 생존력 및 DBMF 부록을 확인할 수 있습니다.
     </div>
   </div>
 
-  <div class="note">
-    <b>[통계 해석 가이드]</b>
-    1) <b>PBO (Probability of Backtest Overfitting)</b>는 11년 데이터를 16블록으로 나누어 학습/검증 조합 12,870개를 모두 돌렸을 때, 과거(IS) 1등 전략이 미래(OOS)에서는 중앙값 아래로 추락할 확률입니다. <b>30% 미만이면 과최적화 위험 낮음</b>, 50% 이상이면 과거 성과 추격이 역효과임을 의미합니다.<br />
-    2) <b>DSR (Deflated Sharpe Ratio)</b>은 여러 전략을 탐색한 횟수(N)만큼 요구 샤프비율(SR₀)을 높여 잡은 뒤, 비정규성(왜도·첨도)까지 반영해 전략의 진짜 알파 확률을 계산합니다. <b>유효 독립 실험수(N_eff = __NEFF__)</b>는 전략 간 평균 상관계수(__AVG_CORR__)를 반영한 고유값 기반 독립 자유도이며, <b>N=__NHIST__</b>는 폐기한 전략까지 모두 포함한 초보수적 스트레스 기준입니다.<br />
-    3) <i>본 리포트는 기존 라이브 코어(`Quant Portfolio v1.0`) 코드를 변경하지 않는 독립 검증 모듈입니다.</i>
+  <!-- TAB 2: CSCV 차트 2종 + 앙상블 해부 + 요약/DBMF + 해석 가이드 -->
+  <div id="tab-cscv" class="tab-pane">
+    <div class="grid-2" style="margin-bottom:8px;">
+      <div class="chart-box"><canvas id="logitChart"></canvas></div>
+      <div class="chart-box"><canvas id="scatterChart"></canvas></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="sec-title" style="margin-top:0;">2. CSCV 12,870회 — TAA 앙상블(v2.2) vs 승자독식(Adaptive) OOS 생존력 해부</div>
+        <table>
+          <thead>
+            <tr><th>TAA 후보</th><th>IS 1등 빈도</th><th>OOS 평균샤프</th><th>OOS 하위10%</th><th>OOS 평균순위</th><th>OOS 손실확률</th></tr>
+          </thead>
+          <tbody>__TAA_CSCV_ROWS__</tbody>
+        </table>
+        <div class="sub" style="margin-top:5px;">
+          * TAA 패밀리 단독 PBO: <b>__PBO_TAA__%</b> | Macro 패밀리 단독 PBO: <b>__PBO_MACRO__%</b> (평균 상관계수 __AVG_CORR__ · 유효 N_eff=__NEFF__)
+        </div>
+      </div>
+      <div class="panel">
+        <div class="sec-title" style="margin-top:0;">3. CSCV 성능 저하(Degradation) 요약 &amp; 부록(DBMF 확장)</div>
+        <table>
+          <thead><tr><th>검증 항목</th><th>측정값</th><th>해석</th></tr></thead>
+          <tbody>__SUMMARY_ROWS__</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="note">
+      <b>[통계 해석]</b>
+      <b>PBO</b>는 16블록 12,870조합에서 과거(IS) 1등이 미래(OOS) 중앙값 아래로 밀릴 확률입니다(유사 파라미터 간 1등 추격 과최적화 측정).
+      <b>DSR</b>은 다중 탐색 횟수(N)와 왜도·첨도를 보정한 진짜 알파 확률이며, <b>N=__NHIST__</b>는 폐기 전략까지 모두 포함한 초보수 스트레스 기준입니다.
+      <i>(기존 라이브 코어 비침투 독립 감사 모듈)</i>
+    </div>
   </div>
 </div>
 
 <script>
 const C = __CHART_JSON__;
+let chartsRendered = false;
+let logitChartInst = null;
+let scatterChartInst = null;
 
-new Chart(document.getElementById('logitChart'), {
-  type: 'bar',
-  data: {
-    labels: C.hist_centers,
-    datasets: [{
-      label: 'CSCV OOS 순위 Logit 분포 (λ ≤ 0 빨간색 = 과최적화 구간)',
-      data: C.hist_counts,
-      backgroundColor: C.hist_centers.map(v => v <= 0 ? 'rgba(255, 123, 114, 0.72)' : 'rgba(63, 185, 80, 0.72)'),
-      borderWidth: 0
-    }]
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    plugins: {
-      title: { display: true, text: 'CSCV OOS 순위 Logit(λ) 분포 — 빨간 면적 = PBO (' + C.pbo_pct + '%)', color: '#c9d1d9', font: { size: 11 } },
-      legend: { display: false }
-    },
-    scales: {
-      x: { ticks: { color: '#8b949e', font: { size: 9 }, maxTicksLimit: 9 }, grid: { color: '#262626' } },
-      y: { ticks: { color: '#8b949e', font: { size: 9 } }, grid: { color: '#262626' } }
-    }
+function ensureCharts() {
+  if (chartsRendered) {
+    if (logitChartInst) logitChartInst.resize();
+    if (scatterChartInst) scatterChartInst.resize();
+    return;
   }
-});
+  chartsRendered = true;
 
-new Chart(document.getElementById('scatterChart'), {
-  type: 'scatter',
-  data: {
-    datasets: [
-      {
-        label: 'IS 1등의 IS vs OOS 샤프 (450 샘플)',
-        data: C.scatter_pts,
-        backgroundColor: 'rgba(88, 166, 255, 0.45)',
-        pointRadius: 2.3
+  logitChartInst = new Chart(document.getElementById('logitChart'), {
+    type: 'bar',
+    data: {
+      labels: C.hist_centers,
+      datasets: [{
+        label: 'CSCV OOS 순위 Logit 분포 (λ ≤ 0 빨간색 = 과최적화 구간)',
+        data: C.hist_counts,
+        backgroundColor: C.hist_centers.map(v => v <= 0 ? 'rgba(255, 123, 114, 0.72)' : 'rgba(63, 185, 80, 0.72)'),
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        title: { display: true, text: 'CSCV OOS 순위 Logit(λ) 분포 — 빨간 면적 = PBO (' + C.pbo_pct + '%)', color: '#c9d1d9', font: { size: 10.5 } },
+        legend: { display: false }
       },
-      {
-        label: '회귀 추세선 (기울기 ' + C.slope + ')',
-        type: 'line',
-        data: C.reg_line,
-        borderColor: '#ffa657',
-        borderWidth: 2,
-        pointRadius: 0
+      scales: {
+        x: { ticks: { color: '#8b949e', font: { size: 9 }, maxTicksLimit: 9 }, grid: { color: '#262626' } },
+        y: { ticks: { color: '#8b949e', font: { size: 9 } }, grid: { color: '#262626' } }
       }
-    ]
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    plugins: {
-      title: { display: true, text: 'IS 샤프 vs OOS 샤프 성능 저하 (Degradation)', color: '#c9d1d9', font: { size: 11 } },
-      legend: { labels: { color: '#c9d1d9', font: { size: 9.5 }, boxWidth: 10 } }
-    },
-    scales: {
-      x: { title: { display: true, text: 'In-Sample Sharpe', color: '#8b949e', font: { size: 9.5 } }, ticks: { color: '#8b949e', font: { size: 9 } }, grid: { color: '#262626' } },
-      y: { title: { display: true, text: 'Out-of-Sample Sharpe', color: '#8b949e', font: { size: 9.5 } }, ticks: { color: '#8b949e', font: { size: 9 } }, grid: { color: '#262626' } }
     }
+  });
+
+  scatterChartInst = new Chart(document.getElementById('scatterChart'), {
+    type: 'scatter',
+    data: {
+      datasets: [
+        {
+          label: 'IS 1등의 IS vs OOS 샤프 (450 샘플)',
+          data: C.scatter_pts,
+          backgroundColor: 'rgba(88, 166, 255, 0.45)',
+          pointRadius: 2.2
+        },
+        {
+          label: '회귀 추세선 (기울기 ' + C.slope + ')',
+          type: 'line',
+          data: C.reg_line,
+          borderColor: '#ffa657',
+          borderWidth: 2,
+          pointRadius: 0
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        title: { display: true, text: 'IS 샤프 vs OOS 샤프 성능 저하 (Degradation)', color: '#c9d1d9', font: { size: 10.5 } },
+        legend: { labels: { color: '#c9d1d9', font: { size: 9.2 }, boxWidth: 10 } }
+      },
+      scales: {
+        x: { title: { display: true, text: 'In-Sample Sharpe', color: '#8b949e', font: { size: 9 } }, ticks: { color: '#8b949e', font: { size: 9 } }, grid: { color: '#262626' } },
+        y: { title: { display: true, text: 'Out-of-Sample Sharpe', color: '#8b949e', font: { size: 9 } }, ticks: { color: '#8b949e', font: { size: 9 } }, grid: { color: '#262626' } }
+      }
+    }
+  });
+}
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  btn.classList.add('active');
+  if (tabId === 'tab-cscv') {
+    requestAnimationFrame(ensureCharts);
   }
-});
+}
 </script>
 </body>
 </html>
@@ -826,7 +858,6 @@ def main() -> None:
     taa_scheds = build_taa_schedules(px, eval_start_idx)
     macro_scheds = build_macro_schedules(px)
 
-    # Core 50:50 (월간 Netting · ±5%p 밴드 · 10bps) & Core 70:30
     core50_sched = {}
     core70_sched = {}
     for d in sorted(taa_scheds["TAA_v2.2_Ensemble6"].keys()):
@@ -864,7 +895,6 @@ def main() -> None:
             "psr_info": calc_psr_mintrl(ex, sr_bench_ann=0.0),
         }
 
-    # 벤치마크 SPY / QQQ 추가 (CSCV 탐색 풀에서는 제외, 대조표에만 표시)
     for bname, bret in [("Benchmark_SPY", spy_ret), ("Benchmark_QQQ", qqq_ret)]:
         beq = np.cumprod(1.0 + bret)
         beq = beq / beq[0]
@@ -879,7 +909,6 @@ def main() -> None:
             "psr_info": calc_psr_mintrl(bex, sr_bench_ann=0.0),
         }
 
-    # [3/5] CSCV PBO & 유효 독립 실험수(N_eff) 계산
     print("[3/5] CSCV PBO (12,870회 조합) & 다중검정 DSR 산출 중...")
     strat_names = list(all_scheds.keys())
     taa_names = [k for k in strat_names if results[k]["family"] == "TAA"]
@@ -920,7 +949,6 @@ def main() -> None:
         info["dsr_hist"] = dsr_hist * 100.0
         info["sr0_hist"] = sr0_hist
 
-    # [4/5] 21일 블록 부트스트랩 (Core 50:50 vs SPY)
     print("[4/5] 21거래일 블록 부트스트랩 (2,000회) 실행 중...")
     boot = run_block_bootstrap(
         results["Core_50_50_Live"]["ex"],
@@ -929,7 +957,6 @@ def main() -> None:
         results["Benchmark_SPY"]["rets"],
     )
 
-    # 부록: DBMF 확장 (2019-06~) 별도 PSR/DSR 점검
     dbmf_note = "조회 불가"
     try:
         dbmf_hist = yf.Ticker("DBMF").history(start="2019-05-01", auto_adjust=True)
@@ -957,15 +984,13 @@ def main() -> None:
     except Exception:
         pass
 
-    # [5/5] 리포트 렌더링 & CSV/JSON 저장
-    print("[5/5] 공식 인증 대시보드(HTML · CSV · JSON) 생성 중...")
+    print("[5/5] 2탭 공식 인증 대시보드(HTML · CSV · JSON) 생성 중...")
     core_info = results["Core_50_50_Live"]
     taa_info = results["TAA_v2.2_Ensemble6"]
     pbo_all_pct = cscv_all["pbo"] * 100.0
     pbo_taa_pct = cscv_taa["pbo"] * 100.0
     pbo_mac_pct = cscv_macro["pbo"] * 100.0
 
-    # 종합 판정 게이트
     pass_pbo = pbo_all_pct < 30.0
     pass_dsr = (core_info["dsr_fam"] >= 90.0) and (core_info["dsr_hist"] >= 80.0)
     pass_trl = core_info["psr_info"]["mintrl_yr"] < years
@@ -985,9 +1010,8 @@ def main() -> None:
         f"{v_title}<br />"
         f"• <b>Core 50:50</b>: 순샤프 <b>{core_info['psr_info']['sr_ann']:.2f}</b> · PSR(0) <b>{core_info['psr_info']['psr']*100:.1f}%</b> · "
         f"DSR(유효 N={n_eff_all:.1f}) <b>{core_info['dsr_neff']:.1f}%</b> · 초보수 DSR(N={HISTORY_TOTAL_TRIALS}) <b>{core_info['dsr_hist']:.1f}%</b> "
-        f"(요구 임계 샤프 SR₀ = {core_info['sr0_hist']:.2f})<br />"
-        f"• <b>CSCV 과최적화 확률(PBO)</b>: 전체 16개 전략 풀 <b>{pbo_all_pct:.1f}%</b> (TAA 단독 {pbo_taa_pct:.1f}% · Macro 단독 {pbo_mac_pct:.1f}%), "
-        f"IS 1등 평균샤프 {cscv_all['mean_is_sr']:.2f} → OOS 평균샤프 <b>{cscv_all['mean_oos_sr']:.2f}</b> (OOS 손실 확률 {cscv_all['prob_oos_loss']*100:.1f}%)"
+        f"(요구 SR₀={core_info['sr0_hist']:.2f}) &nbsp;|&nbsp; "
+        f"<b>CSCV PBO</b>: 전체 <b>{pbo_all_pct:.1f}%</b> (IS {cscv_all['mean_is_sr']:.2f} → OOS <b>{cscv_all['mean_oos_sr']:.2f}</b> · 손실확률 {cscv_all['prob_oos_loss']*100:.1f}%)"
     )
 
     display_order = [
@@ -1057,7 +1081,6 @@ def main() -> None:
             "dsr_hist35_pct": round(inf["dsr_hist"], 2),
         })
 
-    # 표 2: TAA 패밀리 CSCV OOS 해부
     taa_cscv_rows = []
     for k in [
         "TAA_v2.2_Ensemble6",
@@ -1080,7 +1103,6 @@ def main() -> None:
             f"<td>{st['oos_loss_prob']:.1f}%</td></tr>"
         )
 
-    # 표 3: 요약 & DBMF 부록
     summary_rows = [
         ("CSCV 전체 풀 PBO", f"{pbo_all_pct:.1f}%", "30% 미만 안전 / 50% 이상 과최적화"),
         (
@@ -1088,12 +1110,12 @@ def main() -> None:
             f"{cscv_all['mean_is_sr']:.2f} → {cscv_all['mean_oos_sr']:.2f}",
             f"회귀 기울기 {cscv_all['degradation_slope']:+.2f} (양수일수록 견고)",
         ),
-        ("CSCV OOS 손실 확률", f"{cscv_all['prob_oos_loss']*100:.2f}%", "IS 1등 전략이 OOS에서 마이너스 샤프를 기록할 확률"),
-        ("유효 독립 실험수 (N_eff)", f"{n_eff_all:.2f} / {len(strat_names)}개", f"전략 간 평균 상관계수 {avg_corr_all:+.2f} 반영"),
+        ("CSCV OOS 손실 확률", f"{cscv_all['prob_oos_loss']*100:.2f}%", "IS 1등 전략이 OOS 마이너스 샤프 확률"),
+        ("유효 독립 실험수 (N_eff)", f"{n_eff_all:.2f} / {len(strat_names)}개", f"전략 간 평균 상관계수 {avg_corr_all:+.2f}"),
         (
             "Core 50:50 vs SPY 부트스트랩",
-            f"샤프 승률 {boot['beat_spy_sr_prob']:.1f}%",
-            f"칼마 승률 {boot['beat_spy_calmar_prob']:.1f}% (21D 블록 2,000회)",
+            f"샤프 {boot['beat_spy_sr_prob']:.1f}%",
+            f"칼마 승률 {boot['beat_spy_calmar_prob']:.1f}% (2,000회)",
         ),
         ("부록: Core 80% + DBMF 20%", dbmf_note, "DBMF 상장 이후 구간 별도 점검"),
     ]
@@ -1194,8 +1216,6 @@ def main() -> None:
         f"DSR(N={HISTORY_TOTAL_TRIALS}) {core_info['dsr_hist']:.1f}% | "
         f"MinTRL {core_info['psr_info']['mintrl_yr']:.1f}년"
     )
-    print(f"TAA v2.2    : 샤프 {taa_info['psr_info']['sr_ann']:.2f} | DSR(N={HISTORY_TOTAL_TRIALS}) {taa_info['dsr_hist']:.1f}%")
-    print(f"부트스트랩  : Core > SPY 샤프 승률 {boot['beat_spy_sr_prob']:.1f}% | 칼마 승률 {boot['beat_spy_calmar_prob']:.1f}%")
     print(f"HTML 저장   : {OUT_HTML.resolve()}")
 
 
