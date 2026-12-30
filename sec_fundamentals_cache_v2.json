@@ -15543,6 +15543,156 @@
         "shares_yoy": -4.6,
         "int_cov": null
       }
+    },
+    "VLO": {
+      "cached_at": "2026-12-30",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-10-28",
+        "ttm_rev_b": 153.33,
+        "rev_yoy": 43.3,
+        "rev_yoy_prev": 48.8,
+        "rev_accel": -5.5,
+        "gpm": 20.4,
+        "gpm_delta": 14.9,
+        "opm": 19.7,
+        "opm_delta": 15.0,
+        "ttm_ocf_m": 15959.0,
+        "fcf_margin": 10.4,
+        "rd_ratio": 0.0,
+        "rule_of_40": 53.7,
+        "assets_yoy": 15.9,
+        "sloan_accrual": -0.044,
+        "shares_yoy": -7.8,
+        "int_cov": 99.0
+      }
+    },
+    "CNQ": {
+      "cached_at": "2026-12-30",
+      "data": null
+    },
+    "EQNR": {
+      "cached_at": "2026-12-30",
+      "data": null
+    },
+    "AFL": {
+      "cached_at": "2026-12-30",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-11-05",
+        "ttm_rev_b": 16.6,
+        "rev_yoy": -31.0,
+        "rev_yoy_prev": -1.0,
+        "rev_accel": -30.0,
+        "gpm": null,
+        "gpm_delta": null,
+        "opm": null,
+        "opm_delta": null,
+        "ttm_ocf_m": 2592.0,
+        "fcf_margin": 15.6,
+        "rd_ratio": 0.0,
+        "rule_of_40": -15.4,
+        "assets_yoy": -7.2,
+        "sloan_accrual": 0.008,
+        "shares_yoy": -6.3,
+        "int_cov": null
+      }
+    },
+    "SUNB": {
+      "cached_at": "2026-12-30",
+      "data": {
+        "q_end": "2026-10-31",
+        "filed": "2026-12-08",
+        "ttm_rev_b": 2.72,
+        "rev_yoy": 18.4,
+        "rev_yoy_prev": 14.7,
+        "rev_accel": 3.6,
+        "gpm": 188.6,
+        "gpm_delta": -0.6,
+        "opm": 104.5,
+        "opm_delta": -2.7,
+        "ttm_ocf_m": 3815.0,
+        "fcf_margin": 140.5,
+        "rd_ratio": 0.0,
+        "rule_of_40": 158.8,
+        "assets_yoy": null,
+        "sloan_accrual": -0.095,
+        "shares_yoy": -2.9,
+        "int_cov": null
+      }
+    },
+    "TPR": {
+      "cached_at": "2026-12-30",
+      "data": {
+        "q_end": "2026-09-26",
+        "filed": "2026-11-05",
+        "ttm_rev_b": 8.19,
+        "rev_yoy": 11.1,
+        "rev_yoy_prev": 8.9,
+        "rev_accel": 2.2,
+        "gpm": 78.6,
+        "gpm_delta": 2.3,
+        "opm": 22.4,
+        "opm_delta": 3.1,
+        "ttm_ocf_m": 2062.5,
+        "fcf_margin": 23.0,
+        "rd_ratio": 0.0,
+        "rule_of_40": 34.0,
+        "assets_yoy": 4.0,
+        "sloan_accrual": -0.068,
+        "shares_yoy": -5.1,
+        "int_cov": 17.0
+      }
+    },
+    "IFF": {
+      "cached_at": "2026-12-30",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-11-03",
+        "ttm_rev_b": 11.69,
+        "rev_yoy": 3.9,
+        "rev_yoy_prev": 1.8,
+        "rev_accel": 2.1,
+        "gpm": 42.5,
+        "gpm_delta": -0.3,
+        "opm": 8.2,
+        "opm_delta": -2.0,
+        "ttm_ocf_m": 1138.0,
+        "fcf_margin": 4.3,
+        "rd_ratio": 6.1,
+        "rule_of_40": 8.2,
+        "assets_yoy": -3.7,
+        "sloan_accrual": null,
+        "shares_yoy": -1.6,
+        "int_cov": -2.2
+      }
+    },
+    "JBS": {
+      "cached_at": "2026-12-30",
+      "data": null
+    },
+    "WLY": {
+      "cached_at": "2026-12-30",
+      "data": {
+        "q_end": "2026-10-31",
+        "filed": "2026-12-09",
+        "ttm_rev_b": 1.7,
+        "rev_yoy": 8.5,
+        "rev_yoy_prev": -2.6,
+        "rev_accel": 11.1,
+        "gpm": 74.7,
+        "gpm_delta": -0.5,
+        "opm": 16.8,
+        "opm_delta": -0.5,
+        "ttm_ocf_m": 251.6,
+        "fcf_margin": 11.8,
+        "rd_ratio": 0.0,
+        "rule_of_40": 20.3,
+        "assets_yoy": 26.7,
+        "sloan_accrual": -0.018,
+        "shares_yoy": -4.2,
+        "int_cov": null
+      }
     }
   },
   "sector": {
@@ -15857,6 +16007,10 @@
     "IBTA": {
       "cached_at": "2026-12-29",
       "sector": "Technology"
+    },
+    "SUNB": {
+      "cached_at": "2026-12-30",
+      "sector": "Industrials"
     }
   }
 }

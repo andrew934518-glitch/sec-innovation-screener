@@ -262,5 +262,17 @@
       "mda_bear_delta": 0,
       "mda_form": "10-Q"
     }
+  },
+  "AVGO:2026-12-16": {
+    "cached_at": "2026-12-30",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 3,
+      "mda_bull_now": 4,
+      "mda_bull_delta": 0,
+      "mda_bear_delta": 13,
+      "mda_form": "10-K"
+    }
   }
 }
