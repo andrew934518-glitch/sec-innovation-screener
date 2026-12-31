@@ -6093,7 +6093,7 @@
       "data": null
     },
     "STM": {
-      "cached_at": "2026-12-22",
+      "cached_at": "2026-12-31",
       "data": null
     },
     "SKYD": {
@@ -7384,7 +7384,7 @@
       }
     },
     "CLS": {
-      "cached_at": "2026-12-22",
+      "cached_at": "2026-12-31",
       "data": {
         "q_end": "2026-09-30",
         "filed": "2026-10-26",
@@ -11024,7 +11024,7 @@
       }
     },
     "IONQ": {
-      "cached_at": "2026-12-22",
+      "cached_at": "2026-12-31",
       "data": {
         "q_end": "2026-09-30",
         "filed": "2026-11-05",
@@ -11396,7 +11396,7 @@
       }
     },
     "SITM": {
-      "cached_at": "2026-12-22",
+      "cached_at": "2026-12-31",
       "data": {
         "q_end": "2026-09-30",
         "filed": "2026-11-05",
@@ -18029,7 +18029,7 @@
       }
     },
     "ESE": {
-      "cached_at": "2026-12-22",
+      "cached_at": "2026-12-31",
       "data": {
         "q_end": "2026-09-30",
         "filed": "2026-11-30",
@@ -28729,7 +28729,7 @@
       }
     },
     "NEO": {
-      "cached_at": "2026-12-22",
+      "cached_at": "2026-12-31",
       "data": {
         "q_end": "2026-09-30",
         "filed": "2026-10-28",
@@ -29373,6 +29373,129 @@
         "inv_spread": -5.9,
         "asset_turn_yoy": null
       }
+    },
+    "WDC": {
+      "cached_at": "2026-12-31",
+      "data": {
+        "q_end": "2026-10-02",
+        "filed": "2026-10-23",
+        "ttm_rev_b": 14.48,
+        "rev_yoy": 55.5,
+        "rev_accel": 11.6,
+        "gpm": 57.8,
+        "gpm_delta": 14.3,
+        "gpm_vs_hist": 19.8,
+        "opm": 46.7,
+        "opm_delta": 18.6,
+        "ttm_ocf_m": 4861.0,
+        "fcf_margin": 29.6,
+        "capex_ratio_delta": 0.1,
+        "cl_yoy": null,
+        "cl_vs_rev": null,
+        "inv_yoy": 27.9,
+        "inv_spread": 27.6,
+        "asset_turn_yoy": 29.7
+      }
+    },
+    "NOK": {
+      "cached_at": "2026-12-31",
+      "data": null
+    },
+    "FSLR": {
+      "cached_at": "2026-12-31",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-10-29",
+        "ttm_rev_b": 5.01,
+        "rev_yoy": -22.8,
+        "rev_accel": -19.1,
+        "gpm": 57.9,
+        "gpm_delta": 19.6,
+        "gpm_vs_hist": 13.0,
+        "opm": 44.4,
+        "opm_delta": 15.1,
+        "ttm_ocf_m": 839.2,
+        "fcf_margin": 4.6,
+        "capex_ratio_delta": -7.9,
+        "cl_yoy": -35.3,
+        "cl_vs_rev": -12.5,
+        "inv_yoy": 3.4,
+        "inv_spread": -26.2,
+        "asset_turn_yoy": 1.5
+      }
+    },
+    "AEIS": {
+      "cached_at": "2026-12-31",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-11-02",
+        "ttm_rev_b": 2.27,
+        "rev_yoy": 50.3,
+        "rev_accel": 20.3,
+        "gpm": 41.5,
+        "gpm_delta": 3.9,
+        "gpm_vs_hist": 4.5,
+        "opm": 20.6,
+        "opm_delta": 9.9,
+        "ttm_ocf_m": 224.6,
+        "fcf_margin": 3.1,
+        "capex_ratio_delta": 2.0,
+        "cl_yoy": null,
+        "cl_vs_rev": null,
+        "inv_yoy": 61.5,
+        "inv_spread": -11.2,
+        "asset_turn_yoy": -9.1
+      }
+    },
+    "ECG": {
+      "cached_at": "2026-12-31",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-11-06",
+        "ttm_rev_b": 4.66,
+        "rev_yoy": 40.3,
+        "rev_accel": 6.6,
+        "gpm": 14.8,
+        "gpm_delta": 2.2,
+        "gpm_vs_hist": 2.5,
+        "opm": 8.8,
+        "opm_delta": 1.5,
+        "ttm_ocf_m": 315.5,
+        "fcf_margin": 5.1,
+        "capex_ratio_delta": 0.1,
+        "cl_yoy": 93.3,
+        "cl_vs_rev": 53.0,
+        "inv_yoy": 34.7,
+        "inv_spread": 5.6,
+        "asset_turn_yoy": 1.4
+      }
+    },
+    "ACLS": {
+      "cached_at": "2026-12-31",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-11-05",
+        "ttm_rev_b": 0.89,
+        "rev_yoy": 11.3,
+        "rev_accel": 0.7,
+        "gpm": 41.0,
+        "gpm_delta": -0.6,
+        "gpm_vs_hist": -3.2,
+        "opm": 11.5,
+        "opm_delta": -0.2,
+        "ttm_ocf_m": 70.2,
+        "fcf_margin": 6.7,
+        "capex_ratio_delta": -0.4,
+        "cl_yoy": 17.3,
+        "cl_vs_rev": 6.0,
+        "inv_yoy": 16.0,
+        "inv_spread": -4.7,
+        "asset_turn_yoy": 1.7
+      }
+    },
+    "AB": {
+      "cached_at": "2026-12-31",
+      "data": null
     }
   },
   "yf": {
@@ -33281,15 +33404,15 @@
       }
     },
     "CLS": {
-      "cached_at": "2026-12-22",
+      "cached_at": "2026-12-31",
       "data": {
         "sector": "Technology",
         "industry": "Electronic Components",
         "same_ccy": true,
-        "ref_price": 243.38,
-        "market_cap": 30693093376.0,
-        "enterprise_value": 27761092608.0,
-        "ev_ebitda_ref": 16.318,
+        "ref_price": 225.45,
+        "market_cap": 28431906816.0,
+        "enterprise_value": 25499908096.0,
+        "ev_ebitda_ref": 14.988,
         "ebitda": 1701299968.0,
         "fcf": 802750016.0,
         "total_debt": 1031100032.0,
@@ -35345,15 +35468,15 @@
       }
     },
     "SITM": {
-      "cached_at": "2026-12-22",
+      "cached_at": "2026-12-31",
       "data": {
         "sector": "Technology",
         "industry": "Semiconductors",
         "same_ccy": true,
-        "ref_price": 172.34,
-        "market_cap": 15619034112.0,
-        "enterprise_value": 16625838080.0,
-        "ev_ebitda_ref": 107.794,
+        "ref_price": 151.2,
+        "market_cap": 13703133184.0,
+        "enterprise_value": 14709937152.0,
+        "ev_ebitda_ref": 95.372,
         "ebitda": 154236992.0,
         "fcf": -4210875.0,
         "total_debt": 1331153024.0,
@@ -38769,15 +38892,15 @@
       }
     },
     "ESE": {
-      "cached_at": "2026-12-22",
+      "cached_at": "2026-12-31",
       "data": {
         "sector": "Technology",
         "industry": "Scientific & Technical Instruments",
         "same_ccy": true,
-        "ref_price": 227.65,
-        "market_cap": 7066814464.0,
-        "enterprise_value": 7046912000.0,
-        "ev_ebitda_ref": 22.34,
+        "ref_price": 221.1,
+        "market_cap": 6863486976.0,
+        "enterprise_value": 6843781120.0,
+        "ev_ebitda_ref": 21.696,
         "ebitda": 315439008.0,
         "fcf": 173069504.0,
         "total_debt": 80248000.0,
@@ -44097,15 +44220,15 @@
       }
     },
     "NEO": {
-      "cached_at": "2026-12-22",
+      "cached_at": "2026-12-31",
       "data": {
         "sector": "Healthcare",
         "industry": "Diagnostics & Research",
         "same_ccy": true,
-        "ref_price": 19.06,
-        "market_cap": 2466163200.0,
-        "enterprise_value": 2776023296.0,
-        "ev_ebitda_ref": 121.953,
+        "ref_price": 18.24,
+        "market_cap": 2360063744.0,
+        "enterprise_value": 2669923840.0,
+        "ev_ebitda_ref": 117.292,
         "ebitda": 22763000.0,
         "fcf": 4801875.0,
         "total_debt": 449140992.0,
@@ -44382,6 +44505,70 @@
         "fcf": 225624992.0,
         "total_debt": 5462000128.0,
         "total_cash": 249000000.0
+      }
+    },
+    "WDC": {
+      "cached_at": "2026-12-31",
+      "data": {
+        "sector": "Technology",
+        "industry": "Computer Hardware",
+        "same_ccy": true,
+        "ref_price": 352.82,
+        "market_cap": 132068737024.0,
+        "enterprise_value": 131676733440.0,
+        "ev_ebitda_ref": 20.861,
+        "ebitda": 6312000000.0,
+        "fcf": 2729499904.0,
+        "total_debt": 922000000.0,
+        "total_cash": 1314000000.0
+      }
+    },
+    "AEIS": {
+      "cached_at": "2026-12-31",
+      "data": {
+        "sector": "Industrials",
+        "industry": "Electrical Equipment & Parts",
+        "same_ccy": true,
+        "ref_price": 214.95,
+        "market_cap": 8701603840.0,
+        "enterprise_value": 8668804096.0,
+        "ev_ebitda_ref": 19.502,
+        "ebitda": 444500000.0,
+        "fcf": -10087500.0,
+        "total_debt": 1392000000.0,
+        "total_cash": 1424800000.0
+      }
+    },
+    "ECG": {
+      "cached_at": "2026-12-31",
+      "data": {
+        "sector": "Industrials",
+        "industry": "Engineering & Construction",
+        "same_ccy": true,
+        "ref_price": 92.56,
+        "market_cap": 4726498304.0,
+        "enterprise_value": 5184696832.0,
+        "ev_ebitda_ref": 12.193,
+        "ebitda": 425208992.0,
+        "fcf": 214118000.0,
+        "total_debt": 703337984.0,
+        "total_cash": 245140000.0
+      }
+    },
+    "ACLS": {
+      "cached_at": "2026-12-31",
+      "data": {
+        "sector": "Technology",
+        "industry": "Semiconductor Equipment & Materials",
+        "same_ccy": true,
+        "ref_price": 95.31,
+        "market_cap": 2943526912.0,
+        "enterprise_value": 2541031936.0,
+        "ev_ebitda_ref": 24.943,
+        "ebitda": 101872000.0,
+        "fcf": 40496624.0,
+        "total_debt": 69862000.0,
+        "total_cash": 472356992.0
       }
     }
   }
