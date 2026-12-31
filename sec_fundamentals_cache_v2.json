@@ -15693,6 +15693,52 @@
         "shares_yoy": -4.2,
         "int_cov": null
       }
+    },
+    "UAL": {
+      "cached_at": "2026-12-31",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-10-21",
+        "ttm_rev_b": 65.55,
+        "rev_yoy": 17.4,
+        "rev_yoy_prev": 16.0,
+        "rev_accel": 1.4,
+        "gpm": null,
+        "gpm_delta": null,
+        "opm": 8.1,
+        "opm_delta": -1.1,
+        "ttm_ocf_m": 8160.0,
+        "fcf_margin": 1.7,
+        "rd_ratio": 0.0,
+        "rule_of_40": 19.1,
+        "assets_yoy": 11.5,
+        "sloan_accrual": -0.054,
+        "shares_yoy": 0.2,
+        "int_cov": null
+      }
+    },
+    "SPHR": {
+      "cached_at": "2026-12-31",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-11-05",
+        "ttm_rev_b": 1.37,
+        "rev_yoy": 4.6,
+        "rev_yoy_prev": 11.0,
+        "rev_accel": -6.3,
+        "gpm": null,
+        "gpm_delta": null,
+        "opm": -87.7,
+        "opm_delta": -25.5,
+        "ttm_ocf_m": 339.7,
+        "fcf_margin": 24.8,
+        "rd_ratio": 0.0,
+        "rule_of_40": 29.5,
+        "assets_yoy": -8.1,
+        "sloan_accrual": -0.13,
+        "shares_yoy": 0.4,
+        "int_cov": null
+      }
     }
   },
   "sector": {

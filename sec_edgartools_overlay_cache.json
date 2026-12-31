@@ -274,5 +274,17 @@
       "mda_bear_delta": 13,
       "mda_form": "10-K"
     }
+  },
+  "J:2026-11-23": {
+    "cached_at": "2026-12-31",
+    "data": {
+      "insider_buyers": 0,
+      "insider_buy_k": 0.0,
+      "insider_sellers": 0,
+      "mda_bull_now": 20,
+      "mda_bull_delta": 6,
+      "mda_bear_delta": -3,
+      "mda_form": "10-K"
+    }
   }
 }
