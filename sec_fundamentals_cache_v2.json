@@ -15739,6 +15739,33 @@
         "shares_yoy": 0.4,
         "int_cov": null
       }
+    },
+    "FRFHF": {
+      "cached_at": "2027-01-01",
+      "data": null
+    },
+    "WBI": {
+      "cached_at": "2027-01-01",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-11-05",
+        "ttm_rev_b": 0.87,
+        "rev_yoy": 94.9,
+        "rev_yoy_prev": 128.0,
+        "rev_accel": -33.1,
+        "gpm": 26.1,
+        "gpm_delta": -2.3,
+        "opm": 17.2,
+        "opm_delta": -2.0,
+        "ttm_ocf_m": 353.8,
+        "fcf_margin": -10.8,
+        "rd_ratio": 0.0,
+        "rule_of_40": 84.1,
+        "assets_yoy": 7.5,
+        "sloan_accrual": -0.081,
+        "shares_yoy": 28.4,
+        "int_cov": null
+      }
     }
   },
   "sector": {
@@ -16057,6 +16084,10 @@
     "SUNB": {
       "cached_at": "2026-12-30",
       "sector": "Industrials"
+    },
+    "WBI": {
+      "cached_at": "2027-01-01",
+      "sector": "Energy"
     }
   }
 }
