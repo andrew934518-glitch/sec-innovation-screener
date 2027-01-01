@@ -1,17 +1,17 @@
 {
-  "updated": "2026-12-29 22:02 KST",
-  "period": "2015-01-02 ~ 2026-12-28",
+  "updated": "2027-01-01 15:59 KST",
+  "period": "2015-01-02 ~ 2026-12-31",
   "years": 11.99,
   "has_skfolio": true,
   "lookahead": {
     "passed": true,
-    "detail": "PASS (60d 절단 · 2,952일 오차 0.0e+00)"
+    "detail": "PASS (60d 절단 · 2,955일 오차 0.0e+00)"
   },
   "promoted_candidates": [],
   "best_challenger": "A2_HRP_Tilt",
   "baseline_v22": {
-    "sharpe_10bps": 0.747,
-    "sharpe_20bps": 0.706,
+    "sharpe_10bps": 0.746,
+    "sharpe_20bps": 0.705,
     "mdd_pct": -20.69,
     "mdd_months": 27.8,
     "ulcer": 8.37
@@ -21,7 +21,7 @@
     "sharpe_20bps": 0.678,
     "mdd_pct": -18.85,
     "mdd_months": 27.8,
-    "ulcer": 7.86,
+    "ulcer": 7.87,
     "dsr_n42_pct": 97.45
   }
 }
