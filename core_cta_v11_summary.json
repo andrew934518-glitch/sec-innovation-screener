@@ -1,36 +1,36 @@
 {
-  "updated": "2026-12-31 12:45 KST",
-  "asof": "2026-12-30",
-  "usdkrw": 1328.7,
+  "updated": "2027-01-01 12:52 KST",
+  "asof": "2026-12-31",
+  "usdkrw": 1326.8,
   "regime": {
     "P1": "중립·경계",
-    "P2": "신용 경색·긴축",
+    "P2": "신용 안정",
     "P3": "확장·안정성장",
-    "P4": "디스인플레"
+    "P4": "유동성 축소"
   },
   "lookahead": {
     "passed": true,
-    "detail": "PASS (60d 절단 · 1,844일 오차 0.0e+00)"
+    "detail": "PASS (60d 절단 · 1,845일 오차 0.0e+00)"
   },
   "sim_2022_latest": {
-    "years": 4.81,
-    "v11_sharpe_10bp": 0.832,
-    "v11_sharpe_20bp": 0.798,
-    "v11_mdd_pct": -11.84,
-    "v11_mdd_months": 16.1,
-    "v11_ulcer": 3.56,
-    "core_sharpe_10bp": 0.801,
-    "core_mdd_months": 21.3,
-    "mf_corr_core": 0.027,
+    "years": 4.82,
+    "v11_sharpe_10bp": 0.795,
+    "v11_sharpe_20bp": 0.761,
+    "v11_mdd_pct": -13.33,
+    "v11_mdd_months": 16.2,
+    "v11_ulcer": 3.75,
+    "core_sharpe_10bp": 0.76,
+    "core_mdd_months": 21.5,
+    "mf_corr_core": 0.03,
     "tier1_moves": 2
   },
   "ext_2019_latest": {
     "years": 7.58,
-    "v11_sharpe_10bp": 1.08,
-    "v11_mdd_pct": -13.11,
-    "v11_mdd_months": 16.0,
-    "core_sharpe_10bp": 1.064,
-    "core_mdd_months": 24.7,
+    "v11_sharpe_10bp": 1.069,
+    "v11_mdd_pct": -13.65,
+    "v11_mdd_months": 16.2,
+    "core_sharpe_10bp": 1.049,
+    "core_mdd_months": 24.9,
     "tier1_moves": 1
   }
 }
