@@ -27999,7 +27999,7 @@
       "data": null
     },
     "SXI": {
-      "cached_at": "2026-12-22",
+      "cached_at": "2027-01-01",
       "data": {
         "q_end": "2026-09-30",
         "filed": "2026-10-30",
@@ -28706,7 +28706,7 @@
       }
     },
     "ALGT": {
-      "cached_at": "2026-12-22",
+      "cached_at": "2027-01-01",
       "data": {
         "q_end": "2026-09-30",
         "filed": "2026-11-06",
@@ -28898,7 +28898,7 @@
       }
     },
     "STX": {
-      "cached_at": "2026-12-24",
+      "cached_at": "2027-01-01",
       "data": {
         "q_end": "2026-10-02",
         "filed": "2026-10-29",
@@ -28921,7 +28921,7 @@
       }
     },
     "CMI": {
-      "cached_at": "2026-12-24",
+      "cached_at": "2027-01-01",
       "data": {
         "q_end": "2026-09-30",
         "filed": "2026-11-05",
@@ -28944,7 +28944,7 @@
       }
     },
     "BE": {
-      "cached_at": "2026-12-24",
+      "cached_at": "2027-01-01",
       "data": {
         "q_end": "2026-09-30",
         "filed": "2026-10-22",
@@ -28990,7 +28990,7 @@
       }
     },
     "ON": {
-      "cached_at": "2026-12-24",
+      "cached_at": "2027-01-01",
       "data": {
         "q_end": "2026-10-02",
         "filed": "2026-11-02",
@@ -29013,11 +29013,11 @@
       }
     },
     "QNT": {
-      "cached_at": "2026-12-24",
+      "cached_at": "2027-01-01",
       "data": null
     },
     "MP": {
-      "cached_at": "2026-12-24",
+      "cached_at": "2027-01-01",
       "data": {
         "q_end": "2026-09-30",
         "filed": "2026-11-06",
@@ -29044,15 +29044,15 @@
       "data": null
     },
     "LFTO": {
-      "cached_at": "2026-12-24",
+      "cached_at": "2027-01-01",
       "data": null
     },
     "MNDY": {
-      "cached_at": "2026-12-24",
+      "cached_at": "2027-01-01",
       "data": null
     },
     "ALMR": {
-      "cached_at": "2026-12-24",
+      "cached_at": "2027-01-01",
       "data": {
         "q_end": "2026-09-30",
         "filed": "2026-11-04",
@@ -29075,7 +29075,7 @@
       }
     },
     "NTST": {
-      "cached_at": "2026-12-24",
+      "cached_at": "2027-01-01",
       "data": {
         "q_end": "2026-09-30",
         "filed": "2026-10-21",
@@ -29144,11 +29144,11 @@
       }
     },
     "DMRA": {
-      "cached_at": "2026-12-24",
+      "cached_at": "2027-01-01",
       "data": null
     },
     "DNOW": {
-      "cached_at": "2026-12-24",
+      "cached_at": "2027-01-01",
       "data": {
         "q_end": "2026-09-30",
         "filed": "2026-11-05",
@@ -29496,6 +29496,37 @@
     "AB": {
       "cached_at": "2026-12-31",
       "data": null
+    },
+    "FRFHF": {
+      "cached_at": "2027-01-01",
+      "data": null
+    },
+    "CEF": {
+      "cached_at": "2027-01-01",
+      "data": null
+    },
+    "WBI": {
+      "cached_at": "2027-01-01",
+      "data": {
+        "q_end": "2026-09-30",
+        "filed": "2026-11-05",
+        "ttm_rev_b": 0.87,
+        "rev_yoy": 94.9,
+        "rev_accel": -33.1,
+        "gpm": 26.1,
+        "gpm_delta": -2.3,
+        "gpm_vs_hist": -1.5,
+        "opm": 17.2,
+        "opm_delta": -2.0,
+        "ttm_ocf_m": 353.8,
+        "fcf_margin": -10.8,
+        "capex_ratio_delta": -3.2,
+        "cl_yoy": null,
+        "cl_vs_rev": null,
+        "inv_yoy": null,
+        "inv_spread": null,
+        "asset_turn_yoy": 79.9
+      }
     }
   },
   "yf": {
@@ -43836,19 +43867,19 @@
       }
     },
     "SXI": {
-      "cached_at": "2026-12-22",
+      "cached_at": "2027-01-01",
       "data": {
-        "sector": "Industrials",
-        "industry": "Specialty Industrial Machinery",
-        "same_ccy": true,
-        "ref_price": 218.53,
-        "market_cap": 2645023744.0,
-        "enterprise_value": 3086767872.0,
-        "ev_ebitda_ref": 15.607,
-        "ebitda": 197786000.0,
-        "fcf": 92713248.0,
-        "total_debt": 563536000.0,
-        "total_cash": 121792000.0
+        "sector": "",
+        "industry": "",
+        "same_ccy": false,
+        "ref_price": 208.13,
+        "market_cap": null,
+        "enterprise_value": null,
+        "ev_ebitda_ref": null,
+        "ebitda": null,
+        "fcf": null,
+        "total_debt": null,
+        "total_cash": null
       }
     },
     "IMAX": {
@@ -44204,19 +44235,19 @@
       }
     },
     "ALGT": {
-      "cached_at": "2026-12-22",
+      "cached_at": "2027-01-01",
       "data": {
-        "sector": "Industrials",
-        "industry": "Airlines",
-        "same_ccy": true,
-        "ref_price": 86.6,
-        "market_cap": 2364825600.0,
-        "enterprise_value": 4502104064.0,
-        "ev_ebitda_ref": 9.842,
-        "ebitda": 457441984.0,
-        "fcf": -214779120.0,
-        "total_debt": 3006304000.0,
-        "total_cash": 854195968.0
+        "sector": "",
+        "industry": "",
+        "same_ccy": false,
+        "ref_price": 80.98,
+        "market_cap": null,
+        "enterprise_value": null,
+        "ev_ebitda_ref": null,
+        "ebitda": null,
+        "fcf": null,
+        "total_debt": null,
+        "total_cash": null
       }
     },
     "NEO": {
@@ -44332,12 +44363,12 @@
       }
     },
     "STX": {
-      "cached_at": "2026-12-24",
+      "cached_at": "2027-01-01",
       "data": {
         "sector": "",
         "industry": "",
         "same_ccy": false,
-        "ref_price": 606.11,
+        "ref_price": 599.93,
         "market_cap": null,
         "enterprise_value": null,
         "ev_ebitda_ref": null,
@@ -44348,12 +44379,12 @@
       }
     },
     "CMI": {
-      "cached_at": "2026-12-24",
+      "cached_at": "2027-01-01",
       "data": {
         "sector": "",
         "industry": "",
         "same_ccy": false,
-        "ref_price": 452.29,
+        "ref_price": 443.19,
         "market_cap": null,
         "enterprise_value": null,
         "ev_ebitda_ref": null,
@@ -44364,12 +44395,12 @@
       }
     },
     "BE": {
-      "cached_at": "2026-12-24",
+      "cached_at": "2027-01-01",
       "data": {
         "sector": "",
         "industry": "",
         "same_ccy": false,
-        "ref_price": 207.01,
+        "ref_price": 205.54,
         "market_cap": null,
         "enterprise_value": null,
         "ev_ebitda_ref": null,
@@ -44396,12 +44427,12 @@
       }
     },
     "ON": {
-      "cached_at": "2026-12-24",
+      "cached_at": "2027-01-01",
       "data": {
         "sector": "",
         "industry": "",
         "same_ccy": false,
-        "ref_price": 69.32,
+        "ref_price": 65.46,
         "market_cap": null,
         "enterprise_value": null,
         "ev_ebitda_ref": null,
@@ -44428,12 +44459,12 @@
       }
     },
     "DNOW": {
-      "cached_at": "2026-12-24",
+      "cached_at": "2027-01-01",
       "data": {
         "sector": "",
         "industry": "",
         "same_ccy": false,
-        "ref_price": 13.21,
+        "ref_price": 12.98,
         "market_cap": null,
         "enterprise_value": null,
         "ev_ebitda_ref": null,
@@ -44569,6 +44600,22 @@
         "fcf": 40496624.0,
         "total_debt": 69862000.0,
         "total_cash": 472356992.0
+      }
+    },
+    "WBI": {
+      "cached_at": "2027-01-01",
+      "data": {
+        "sector": "",
+        "industry": "",
+        "same_ccy": false,
+        "ref_price": 32.47,
+        "market_cap": null,
+        "enterprise_value": null,
+        "ev_ebitda_ref": null,
+        "ebitda": null,
+        "fcf": null,
+        "total_debt": null,
+        "total_cash": null
       }
     }
   }
