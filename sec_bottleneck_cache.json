@@ -29171,7 +29171,7 @@
       }
     },
     "CCJ": {
-      "cached_at": "2026-12-25",
+      "cached_at": "2027-01-02",
       "data": null
     },
     "SOFI": {
@@ -29198,7 +29198,7 @@
       }
     },
     "PEGA": {
-      "cached_at": "2026-12-25",
+      "cached_at": "2027-01-02",
       "data": {
         "q_end": "2026-09-30",
         "filed": "2026-10-20",
@@ -44475,19 +44475,19 @@
       }
     },
     "PEGA": {
-      "cached_at": "2026-12-25",
+      "cached_at": "2027-01-02",
       "data": {
-        "sector": "Technology",
-        "industry": "Software - Application",
-        "same_ccy": true,
-        "ref_price": 28.26,
-        "market_cap": 4625132032.0,
-        "enterprise_value": 4384445952.0,
-        "ev_ebitda_ref": 19.189,
-        "ebitda": 228482000.0,
-        "fcf": 498074496.0,
-        "total_debt": 69025000.0,
-        "total_cash": 309711008.0
+        "sector": "",
+        "industry": "",
+        "same_ccy": false,
+        "ref_price": 28.29,
+        "market_cap": null,
+        "enterprise_value": null,
+        "ev_ebitda_ref": null,
+        "ebitda": null,
+        "fcf": null,
+        "total_debt": null,
+        "total_cash": null
       }
     },
     "USLM": {
