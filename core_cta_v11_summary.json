@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-01 12:52 KST",
+  "updated": "2027-01-02 12:33 KST",
   "asof": "2026-12-31",
   "usdkrw": 1326.8,
   "regime": {
@@ -14,22 +14,22 @@
   },
   "sim_2022_latest": {
     "years": 4.82,
-    "v11_sharpe_10bp": 0.795,
-    "v11_sharpe_20bp": 0.761,
-    "v11_mdd_pct": -13.33,
+    "v11_sharpe_10bp": 0.811,
+    "v11_sharpe_20bp": 0.778,
+    "v11_mdd_pct": -12.56,
     "v11_mdd_months": 16.2,
-    "v11_ulcer": 3.75,
-    "core_sharpe_10bp": 0.76,
+    "v11_ulcer": 3.69,
+    "core_sharpe_10bp": 0.778,
     "core_mdd_months": 21.5,
     "mf_corr_core": 0.03,
     "tier1_moves": 2
   },
   "ext_2019_latest": {
     "years": 7.58,
-    "v11_sharpe_10bp": 1.069,
-    "v11_mdd_pct": -13.65,
+    "v11_sharpe_10bp": 1.094,
+    "v11_mdd_pct": -12.19,
     "v11_mdd_months": 16.2,
-    "core_sharpe_10bp": 1.049,
+    "core_sharpe_10bp": 1.078,
     "core_mdd_months": 24.9,
     "tier1_moves": 1
   }
